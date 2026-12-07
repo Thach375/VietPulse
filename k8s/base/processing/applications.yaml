@@ -30,6 +30,11 @@ items:
         spark.driver.extraClassPath: /etc/hadoop/conf
         spark.executor.extraClassPath: /etc/hadoop/conf
         spark.hadoop.dfs.replication: "2"
+        # Streaming metrics on the driver UI, scraped by k8s/base/monitoring.
+        spark.metrics.namespace: vietpulse
+        spark.sql.streaming.metricsEnabled: "true"
+        spark.metrics.conf.*.sink.prometheusServlet.class: org.apache.spark.metrics.sink.PrometheusServlet
+        spark.metrics.conf.*.sink.prometheusServlet.path: /metrics/prometheus
       volumes:
         - name: client-config
           configMap: {name: spark-client-config}
@@ -92,8 +97,11 @@ items:
         - hdfs://hdfs-namenode.storage.svc.cluster.local:8020/vietpulse/checkpoints/speed-sentiment-b
         - --dedup-output-path
         - hdfs://hdfs-namenode.storage.svc.cluster.local:8020/vietpulse/checkpoints/speed-sentiment-dedup-output
+        - --sentiment-model-dir
+        - /opt/vietpulse-models/sentiment
       driver: {<<: *streamDriver, memory: 1024m, memoryOverhead: 384m}
-      executor: {<<: *streamExecutor, memory: 1536m, memoryOverhead: 768m}
+      # Python workers holding PhoBERT ONNX live in the overhead, not in the JVM heap.
+      executor: {<<: *streamExecutor, memory: 1536m, memoryOverhead: 1536m}
   - apiVersion: sparkoperator.k8s.io/v1beta2
     kind: SparkApplication
     metadata: {name: batch-clean}

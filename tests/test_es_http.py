@@ -29,12 +29,21 @@ def test_ndjson_bulk_actions_have_stable_ids_and_utc_dates():
     assert "index_day" not in document
 
 
-def test_bulk_item_failure_stops_streaming_batch(monkeypatch):
+def test_protected_documents_are_updated_by_script_instead_of_overwritten():
+    body = es_http.bulk_payload([{"document_id": "voz_post:1", "n": 1}], "vp-docs", None, "phobert-v1")
+    action, update = [json.loads(line) for line in body.splitlines()]
+    assert action["update"]["_id"] == "voz_post:1"
+    assert update["scripted_upsert"] is True
+    assert update["script"]["params"] == {"model": "phobert-v1", "doc": {"document_id": "voz_post:1", "n": 1}}
+
+
+@pytest.mark.parametrize("action", ["index", "update"])
+def test_bulk_item_failure_stops_streaming_batch(monkeypatch, action):
     calls = []
 
     def request(url, path, body, method, content_type):
         calls.append((path, body, method, content_type))
-        return {"errors": True, "items": [{"index": {"status": 409}}]}
+        return {"errors": True, "items": [{action: {"status": 409}}]}
 
     monkeypatch.setattr(es_http, "request_json", request)
 

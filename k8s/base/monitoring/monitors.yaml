@@ -1,0 +1,42 @@
+# Số đo Spark Structured Streaming lấy từ driver (cấu hình prometheusServlet trong base/processing).
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata: {name: spark-drivers}
+spec:
+  namespaceSelector: {matchNames: [processing]}
+  selector: {matchLabels: {spark-role: driver}}
+  podMetricsEndpoints:
+    - {port: spark-ui, path: /metrics/prometheus/, interval: 30s}
+---
+# Kafka exporter chạy riêng, không gắn vào CR Kafka của Strimzi để không ảnh hưởng việc dựng Kafka.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kafka-exporter
+  labels: {app: kafka-exporter}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: kafka-exporter}}
+  template:
+    metadata: {labels: {app: kafka-exporter}}
+    spec:
+      automountServiceAccountToken: false
+      nodeSelector: {vietpulse.io/monitoring: "true"}
+      containers:
+        - name: kafka-exporter
+          image: danielqsj/kafka-exporter:v1.9.0
+          # Kafka 4 bỏ giao thức cũ, nên phải khai báo phiên bản mới hơn mặc định của exporter.
+          args: [--kafka.server=vietpulse-kafka-bootstrap.messaging.svc:9092, --kafka.version=3.9.0]
+          ports: [{name: metrics, containerPort: 9308}]
+          resources:
+            requests: {cpu: 20m, memory: 32Mi}
+            limits: {cpu: 200m, memory: 128Mi}
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata: {name: kafka-exporter}
+spec:
+  selector: {matchLabels: {app: kafka-exporter}}
+  podMetricsEndpoints:
+    - {port: metrics, interval: 30s}

@@ -7,6 +7,8 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 RUN pip install --no-cache-dir pyspark==4.0.4 pymongo==4.19.0
+# Chấm sentiment bằng PhoBERT ONNX, cùng nhóm thư viện "sentiment" trong pyproject.toml.
+RUN pip install --no-cache-dir "onnxruntime>=1.19" "transformers>=4.44,<5" "pyvi>=0.1.1" "numpy>=1.26"
 
 COPY spark-defaults.conf /opt/spark-conf/spark-defaults.conf
 ENV SPARK_CONF_DIR=/opt/spark-conf \

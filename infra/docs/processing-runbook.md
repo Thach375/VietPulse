@@ -16,7 +16,7 @@ client verifies the mounted ECK certificate and rejects plaintext credentials.
 | Application | Driver | One executor | Driver heap + overhead | Executor heap + overhead |
 | --- | --- | --- | --- | --- |
 | raw-ingest | Node 3 | Node 3 or 4 | 768 + 256Mi | 1024 + 512Mi |
-| speed-sentiment | Node 3 | Node 3 or 4 | 1024 + 384Mi | 1536 + 768Mi |
+| speed-sentiment | Node 3 | Node 3 or 4 | 1024 + 384Mi | 1536 + 1536Mi |
 | Each batch/reference stage | Node 2 | Node 2 or 4 | 1024 + 384Mi | 4096 + 1024Mi |
 
 The operator/controller jobs select Node 1. Three crawlers select Node 3,
@@ -34,7 +34,8 @@ This includes late arrivals without assuming that only yesterday changed.
 Clean and daily sentiment tables are registered in the Task 4 Hive catalog.
 
 Speed documents are upserted into `vp-docs`; invalid records go to Kafka
-`dlq.raw` and the `vp-dlq` index alias. The existing rules model is used.
+`dlq.raw` and the `vp-dlq` index alias. Sentiment comes from the PhoBERT ONNX
+model baked into the Spark image; its Python workers use the executor overhead.
 Business thresholds for `alerts.sentiment` remain a separate project contract;
 this deployment does not invent an alert rule.
 
@@ -67,15 +68,15 @@ must combine daily values before T with real-time windows at/after T.
 
 Docker is required only for local container builds. Coding and native tests can
 run without it. Rebuild Compose's Spark image after this version migration.
-The `Application images` GitHub workflow builds both images on relevant pushes
-to `k3s`. Its manual `publish=true` input publishes to the repository's GHCR
+The `Application images` GitHub workflow builds the Spark, crawler and app
+(API/dashboard) images on relevant pushes to `main` or `k3s`. Its manual `publish=true` input publishes to the repository's GHCR
 namespace and prints the actual digest references. An explicitly pushed
 `images-*` release tag also publishes, allowing release from `k3s` before the
 workflow is present on the repository's default branch. The workflow uses
 `GITHUB_TOKEN`, not a password committed to the repository. Publication has
 not been performed by the implementation agent.
 
-Both Dockerfiles passed the initial
+The Spark and crawler Dockerfiles, before PhoBERT was added, passed the initial
 [GitHub build run](https://github.com/Thach375/VietPulse/actions/runs/40203568897),
 including the Spark image's embedded runtime check. Build success alone does
 not publish an image or supply a registry digest for deployment.
@@ -85,12 +86,13 @@ For local builds, from the repository root:
 ```bash
 docker build -f docker/crawler/Dockerfile -t vietpulse-crawler:task6 .
 docker build -f docker/spark-k3s/Dockerfile -t vietpulse-spark:task6 .
+docker build -f docker/app/Dockerfile -t vietpulse-app:task7 .
 ```
 
 The Spark image build resolves pinned Kafka/Hive client dependencies from Maven
 Central and runs a Spark/Kafka-classpath/Python runtime check. These builds need
 outbound HTTPS. Keep GHCR packages public for the demo, or provision the same
-image-pull Secret name separately in `processing` and `ingestion` and supply
+image-pull Secret name separately in `processing`, `ingestion` and `serving` and supply
 `--pull-secret NAME` when rendering.
 
 ## Local verification on Node 1
@@ -167,7 +169,7 @@ mkdir -p infra/local
 cp infra/application-images.example.yaml infra/local/application-images.yaml
 ```
 
-Fill the ignored local image file with the two **actual published** references
+Fill the ignored local image file with the three **actual published** references
 including `@sha256:...`. Render before applying; missing image inputs fail
 before a cluster call. The source Kustomization alone keeps all applications
 and schedules suspended.
@@ -193,6 +195,9 @@ data from completed UTC dates before this batch check; an empty dataset is a
 failed gate. A failed probe Job is retained for diagnosis. Completed batch
 applications are retained for one day. `--dry-run` and `--env-file FILE` follow
 the existing inventory/SSH convention and never contact hosts in dry-run mode.
+
+The same release deploys the API and dashboard; continue with
+[app-runbook.md](app-runbook.md) for them, Grafana, replay and latency tests.
 
 After the gates pass, enable the crawlers and daily batch schedule:
 

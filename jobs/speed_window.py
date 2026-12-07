@@ -16,7 +16,7 @@ from pyspark.sql import DataFrame, SparkSession
 from pyspark.sql import functions as F
 from pyspark.sql import types as T
 
-from common.spark_processing import _score_text, parse_kafka_records
+from common.spark_processing import parse_kafka_records, sentiment_udf, speed_text
 
 DEDUP_SCHEMA = T.StructType(
     [
@@ -41,35 +41,45 @@ class WindowConfig:
     mongo_uri: str = "mongodb://vietpulse-mongodb-svc.serving.svc.cluster.local:27017/?directConnection=true"
     mongo_password_file: str = "/var/run/vietpulse/mongo/password"
     available_now: bool = False
+    sentiment_model_dir: str = ""
 
     def __post_init__(self):
         paths = (self.output_path, self.dedup_checkpoint, self.window_checkpoint)
         if not all(paths) or len({path.rstrip("/") for path in paths}) != 3:
             raise ValueError("dedup data and both streaming checkpoints require distinct paths")
-        if not self.mongo_uri.startswith("mongodb://") or not self.mongo_password_file:
-            raise ValueError("MongoDB address and mounted password file are required")
+        if not self.mongo_uri.startswith("mongodb://"):
+            raise ValueError("a mongodb:// address is required")
+
+    def mongo_client(self) -> MongoClient:
+        # An empty password file means the unauthenticated Compose MongoDB; the cluster always mounts one.
+        credentials = (
+            {
+                "username": "vietpulse",
+                "password": Path(self.mongo_password_file).read_text(),
+                "authSource": "admin",
+            }
+            if self.mongo_password_file
+            else {}
+        )
+        return MongoClient(self.mongo_uri, serverSelectionTimeoutMS=10000, **credentials)
 
 
 def prepare_deduplicated(records: DataFrame) -> DataFrame:
     valid = parse_kafka_records(records).filter(F.col("error").isNull())
     payload = F.col("envelope.payload")
-    content = F.when(
-        F.col("envelope.source") == "news_article",
-        F.concat_ws("\n", payload["title"], payload["summary"], payload["body"]),
-    ).otherwise(F.coalesce(payload["content"], F.lit("")))
     prepared = valid.select(
         F.concat_ws(":", "envelope.source", "envelope.record_id").alias("document_id"),
         F.col("envelope.source").alias("source"),
         payload["site"].alias("site"),
         "event_time",
-        content.alias("text"),
+        speed_text().alias("text"),
     )
     # One stateful operation. Checkpoint must persist across pod restarts.
     return prepared.withWatermark("event_time", "6 hours").dropDuplicatesWithinWatermark(["document_id"])
 
 
-def build_windows(deduplicated: DataFrame) -> DataFrame:
-    scored = deduplicated.withColumn("sentiment", _score_text(F.col("text")).getField("sentiment"))
+def build_windows(deduplicated: DataFrame, model_dir: str = "") -> DataFrame:
+    scored = deduplicated.withColumn("sentiment", sentiment_udf(model_dir)(F.col("text")))
     # This second query has only window aggregation as its stateful operation.
     return (
         scored.withWatermark("event_time", "6 hours")
@@ -107,14 +117,7 @@ def window_document(row, batch_id: int) -> dict:
 
 def write_window_batch(windows: DataFrame, batch_id: int, config: WindowConfig):
     def write_partition(rows):
-        password = Path(config.mongo_password_file).read_text()
-        with MongoClient(
-            config.mongo_uri,
-            username="vietpulse",
-            password=password,
-            authSource="admin",
-            serverSelectionTimeoutMS=10000,
-        ) as client:
+        with config.mongo_client() as client:
             collection = client["vietpulse"].get_collection(
                 "rt_window", write_concern=WriteConcern(w="majority", j=True)
             )
@@ -151,7 +154,7 @@ def start_dedup_query(records: DataFrame, config: WindowConfig):
 def start_window_query(spark: SparkSession, config: WindowConfig):
     deduplicated = spark.readStream.schema(DEDUP_SCHEMA).parquet(config.output_path)
     writer = (
-        build_windows(deduplicated)
+        build_windows(deduplicated, config.sentiment_model_dir)
         .writeStream.queryName("speed-sentiment-window")
         .outputMode("update")
         .option("checkpointLocation", config.window_checkpoint)

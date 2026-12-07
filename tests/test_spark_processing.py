@@ -7,7 +7,7 @@ pytest.importorskip("pyspark")
 from pyspark.sql import SparkSession  # noqa: E402
 
 from common.envelope import make_envelope  # noqa: E402
-from common.spark_processing import build_dlq, build_documents, parse_kafka_records  # noqa: E402
+from common.spark_processing import build_dlq, build_documents, parse_kafka_records, speed_text  # noqa: E402
 
 
 @pytest.fixture(scope="module")
@@ -98,6 +98,29 @@ def test_documents_reuse_common_sentiment_and_preserve_late_empty_and_nested_pay
     assert docs["voz_post"].normalized_text == ""
     assert docs["voz_post"].sentiment.score == 0.0
     assert len({row.document_id for row in docs.values()}) == 3
+
+
+def test_speed_layer_scores_only_the_article_summary(spark):
+    article = {"title": "Quá tệ", "body": "Rất tệ, thất vọng"}
+    records = [
+        (envelope("news_article", "a:1", {**article, "summary": "Rất tốt"}), "raw.news.articles"),
+        (envelope("news_article", "a:2", {**article, "summary": "  "}), "raw.news.articles"),
+        (envelope("news_article", "a:3", {"body": "Rất tệ"}), "raw.news.articles"),
+        (envelope(payload={"content": "Rất tốt"}), "raw.news.comments"),
+    ]
+    parsed = parse_kafka_records(
+        kafka_rows(spark, [(json.dumps(record), topic) for record, topic in records])
+    )
+    docs = {row.document_id: row for row in build_documents(parsed, speed_text()).collect()}
+    labels = {key: row.sentiment.label for key, row in docs.items()}
+    assert labels == {
+        "news_article:a:1": "positive",  # chỉ tóm tắt
+        "news_article:a:2": "negative",  # tóm tắt rỗng thì lấy tiêu đề
+        "news_article:a:3": "neutral",  # không có cả hai thì không chấm thân bài
+        "news_comment:vnexpress:1": "positive",
+    }
+    # Văn bản để tìm kiếm vẫn là toàn bài.
+    assert docs["news_article:a:1"].normalized_text == "Quá tệ Rất tốt Rất tệ, thất vọng"
 
 
 def test_dlq_retains_raw_value_and_kafka_position(spark):

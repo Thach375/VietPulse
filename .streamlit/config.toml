@@ -1,0 +1,13 @@
+[theme]
+base = "light"
+primaryColor = "#257de0"
+
+[client]
+toolbarMode = "minimal"
+
+[browser]
+gatherUsageStats = false
+
+[server]
+# Chỉ mở trên máy mình; trên cụm, manifest truyền --server.address 0.0.0.0.
+address = "localhost"

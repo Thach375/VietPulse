@@ -1,0 +1,80 @@
+{
+  "uid": "vietpulse",
+  "title": "VietPulse: Kafka và Spark",
+  "timezone": "Asia/Ho_Chi_Minh",
+  "refresh": "30s",
+  "time": {"from": "now-1h", "to": "now"},
+  "schemaVersion": 39,
+  "panels": [
+    {
+      "id": 1, "type": "stat", "title": "Kafka broker đang chạy",
+      "gridPos": {"x": 0, "y": 0, "w": 6, "h": 4},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {"defaults": {"thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "green", "value": 3}]}}, "overrides": []},
+      "targets": [{"refId": "A", "expr": "max(kafka_brokers)"}]
+    },
+    {
+      "id": 2, "type": "stat", "title": "Partition thiếu bản sao",
+      "gridPos": {"x": 6, "y": 0, "w": 6, "h": 4},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {"defaults": {"thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 1}]}}, "overrides": []},
+      "targets": [{"refId": "A", "expr": "sum(kafka_topic_partition_under_replicated_partition)"}]
+    },
+    {
+      "id": 3, "type": "stat", "title": "Node sẵn sàng",
+      "gridPos": {"x": 12, "y": 0, "w": 6, "h": 4},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {"defaults": {"thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "green", "value": 4}]}}, "overrides": []},
+      "targets": [{"refId": "A", "expr": "sum(kube_node_status_condition{condition=\"Ready\",status=\"true\"})"}]
+    },
+    {
+      "id": 4, "type": "stat", "title": "Pod khởi động lại trong 1 giờ",
+      "gridPos": {"x": 18, "y": 0, "w": 6, "h": 4},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {"defaults": {"decimals": 0, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "orange", "value": 1}]}}, "overrides": []},
+      "targets": [{"refId": "A", "expr": "sum(increase(kube_pod_container_status_restarts_total{namespace=~\"ingestion|messaging|storage|processing|serving\"}[1h]))"}]
+    },
+    {
+      "id": 5, "type": "timeseries", "title": "Kafka: bản ghi vào mỗi phút theo topic",
+      "gridPos": {"x": 0, "y": 4, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {"defaults": {"min": 0}, "overrides": []},
+      "targets": [{"refId": "A", "expr": "60 * sum by (topic) (rate(kafka_topic_partition_current_offset{topic=~\"raw.*|dlq.*\"}[5m]))", "legendFormat": "{{topic}}"}]
+    },
+    {
+      "id": 6, "type": "timeseries", "title": "Spark: thời gian xử lý một micro-batch",
+      "gridPos": {"x": 12, "y": 4, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {"defaults": {"unit": "ms", "min": 0}, "overrides": []},
+      "targets": [{"refId": "A", "expr": "max by (query) (label_replace({__name__=~\"metrics_vietpulse_driver_spark_streaming_.+_latency_Value\"}, \"query\", \"$1\", \"__name__\", \".*streaming_(.+)_latency_Value\"))", "legendFormat": "{{query}}"}]
+    },
+    {
+      "id": 7, "type": "timeseries", "title": "Spark: bản ghi đọc vào mỗi giây",
+      "gridPos": {"x": 0, "y": 12, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {"defaults": {"min": 0}, "overrides": []},
+      "targets": [{"refId": "A", "expr": "max by (query) (label_replace({__name__=~\"metrics_vietpulse_driver_spark_streaming_.+_inputRate_total_Value\"}, \"query\", \"$1\", \"__name__\", \".*streaming_(.+)_inputRate_total_Value\"))", "legendFormat": "{{query}}"}]
+    },
+    {
+      "id": 8, "type": "timeseries", "title": "Spark: bản ghi xử lý được mỗi giây",
+      "gridPos": {"x": 12, "y": 12, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {"defaults": {"min": 0}, "overrides": []},
+      "targets": [{"refId": "A", "expr": "max by (query) (label_replace({__name__=~\"metrics_vietpulse_driver_spark_streaming_.+_processingRate_total_Value\"}, \"query\", \"$1\", \"__name__\", \".*streaming_(.+)_processingRate_total_Value\"))", "legendFormat": "{{query}}"}]
+    },
+    {
+      "id": 9, "type": "timeseries", "title": "CPU từng node",
+      "gridPos": {"x": 0, "y": 20, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {"defaults": {"unit": "percentunit", "min": 0, "max": 1}, "overrides": []},
+      "targets": [{"refId": "A", "expr": "(1 - avg by (instance) (rate(node_cpu_seconds_total{mode=\"idle\"}[5m]))) * on (instance) group_left (nodename) node_uname_info", "legendFormat": "{{nodename}}"}]
+    },
+    {
+      "id": 10, "type": "timeseries", "title": "RAM từng node",
+      "gridPos": {"x": 12, "y": 20, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {"defaults": {"unit": "percentunit", "min": 0, "max": 1}, "overrides": []},
+      "targets": [{"refId": "A", "expr": "(1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * on (instance) group_left (nodename) node_uname_info", "legendFormat": "{{nodename}}"}]
+    }
+  ]
+}

@@ -76,6 +76,7 @@ def snapshot():
         {
             "spark": "ghcr.io/test/spark@sha256:" + "a" * 64,
             "crawler": "ghcr.io/test/crawler@sha256:" + "b" * 64,
+            "app": "ghcr.io/test/app@sha256:" + "c" * 64,
         },
         "registry",
     )

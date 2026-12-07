@@ -1,9 +1,9 @@
 name: Application images
 on:
   push:
-    branches: [k3s]
+    branches: [main, k3s]
     tags: ['images-*']
-    paths: ['common/**', 'jobs/**', 'crawlers/**', 'docker/**', 'pyproject.toml', 'infra/scripts/processing_control.py', '.github/workflows/application-images.yml']
+    paths: ['common/**', 'jobs/**', 'crawlers/**', 'api/**', 'dashboards/**', 'reference/**', 'scripts/export_sentiment_onnx.py', 'docker/**', 'pyproject.toml', 'infra/scripts/processing_control.py', '.github/workflows/application-images.yml']
   workflow_dispatch:
     inputs:
       publish:
@@ -20,7 +20,7 @@ jobs:
       contents: read
       packages: write
     strategy:
-      matrix: {component: [spark-k3s, crawler]}
+      matrix: {component: [spark-k3s, crawler, app]}
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3

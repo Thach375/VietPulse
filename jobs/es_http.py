@@ -57,7 +57,17 @@ def request_json(url: str, path: str, body=None, method: str = "GET", content_ty
         return json.load(response)
 
 
-def bulk_payload(documents: list[dict], index: str, index_field: str | None = None) -> bytes:
+# Runs atomically inside Elasticsearch, so a speed retry cannot race the batch publish.
+PROTECT_SCRIPT = (
+    "if (ctx._source.sentiment != null && ctx._source.sentiment.model == params.model) { ctx.op = 'none' }"
+    " else { ctx._source = params.doc }"
+)
+
+
+def bulk_payload(
+    documents: list[dict], index: str, index_field: str | None = None, protect_model: str | None = None
+) -> bytes:
+    """With protect_model, documents already scored by that model are left unchanged."""
     lines = []
     for original in documents:
         document = original.copy()
@@ -65,23 +75,32 @@ def bulk_payload(documents: list[dict], index: str, index_field: str | None = No
         if not document_id:
             raise ValueError("Elasticsearch document_id is required")
         target = f"{index}-{document.pop(index_field)}" if index_field else index
-        lines.append(json.dumps({"index": {"_index": target, "_id": document_id}}))
-        lines.append(json.dumps(document, ensure_ascii=False, default=_json_default))
+        if protect_model:
+            action = {"update": {"_index": target, "_id": document_id, "retry_on_conflict": 3}}
+            body = {
+                "scripted_upsert": True,
+                "upsert": {},
+                "script": {"source": PROTECT_SCRIPT, "params": {"model": protect_model, "doc": document}},
+            }
+        else:
+            action, body = {"index": {"_index": target, "_id": document_id}}, document
+        lines.append(json.dumps(action))
+        lines.append(json.dumps(body, ensure_ascii=False, default=_json_default))
     return ("\n".join(lines) + "\n").encode() if lines else b""
 
 
-def bulk_index_partition(rows, url: str, index: str, index_field: str | None = None):
+def bulk_index_partition(
+    rows, url: str, index: str, index_field: str | None = None, protect_model: str | None = None
+):
     batch = []
 
     def flush():
-        payload = bulk_payload(batch, index, index_field)
+        payload = bulk_payload(batch, index, index_field, protect_model)
         result = request_json(url, "/_bulk", payload, "POST", "application/x-ndjson")
         if result.get("errors"):
-            failed = [
-                item["index"].get("status")
-                for item in result.get("items", [])
-                if item.get("index", {}).get("status", 500) >= 300
-            ]
+            # Each item has a single key naming its action: index or update.
+            statuses = [next(iter(item.values())).get("status", 500) for item in result.get("items", [])]
+            failed = [status for status in statuses if status >= 300]
             raise RuntimeError(
                 f"Elasticsearch bulk indexing failed for {len(failed)} documents: {failed[:5]}"
             )

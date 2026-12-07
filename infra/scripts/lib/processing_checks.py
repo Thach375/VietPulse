@@ -15,7 +15,7 @@ TOPICS = {
 }
 MEMORY = {
     "raw-ingest": ("768m", "256m", "1024m", "512m"),
-    "speed-sentiment": ("1024m", "384m", "1536m", "768m"),
+    "speed-sentiment": ("1024m", "384m", "1536m", "1536m"),
 }
 
 

@@ -28,14 +28,17 @@ Kế hoạch chi tiết và tiến độ hằng tuần: [VietPulse-Plan-and-Trac
 ```text
 common/      logic dùng chung cho crawler, speed layer và batch layer (envelope, làm sạch, chấm điểm)
 contracts/   hợp đồng dữ liệu dạng máy đọc được (JSON Schema)
-crawlers/    crawler báo điện tử, bình luận và VOZ
-jobs/        Spark job speed-sentiment và công cụ tạo mapping Elasticsearch
+crawlers/    crawler báo điện tử, bình luận và VOZ; công cụ phát lại và đo độ trễ
+jobs/        Spark job của speed layer và batch layer, công cụ tạo mapping Elasticsearch
+api/         FastAPI gộp số batch và số real-time theo mốc T
+dashboards/  dashboard Streamlit
+scripts/     xuất mô hình PhoBERT sang ONNX
+k8s/         manifest triển khai trên k3s
+infra/       script và hướng dẫn dựng cụm
 tests/       pytest
-docs/        tài liệu kỹ thuật, kết quả khảo sát
-docker/      file phụ cho docker-compose của môi trường dev
+docs/        tài liệu kỹ thuật, kết quả khảo sát và đo đạc
+docker/      Dockerfile và file phụ cho docker-compose
 ```
-
-Các thư mục `api/`, `dashboards/` và `k8s/` được thêm khi tới mốc tương ứng trong kế hoạch.
 
 ## Bắt đầu
 
@@ -99,5 +102,35 @@ python -m crawlers.run --interval-minutes 15                       # crawler ch�
 
 - Dashboard: <http://localhost:5601/app/dashboards#/view/vp-realtime>. Tự làm mới mỗi 30 giây.
 - `python -m crawlers.run --once` quét một lượt rồi thoát; `--sites tuoitre,vnexpress --max-new-articles 5` để chạy nhanh khi demo.
+- Ô tổng hợp 5 phút trong MongoDB và điểm PhoBERT chỉ có khi chạy speed layer theo mục [API và dashboard](#api-và-dashboard) bên dưới.
 - Crawler nhớ bản ghi đã gửi trong `data/state/crawler.sqlite`, nên chạy lại không gửi trùng. Xóa file này để gửi lại từ đầu.
 - Bình luận của mỗi bài được quét lại theo lịch: 15 phút một lần trong 6 giờ đầu, mỗi giờ một lần đến giờ thứ 48, lần cuối ở giờ thứ 72.
+
+## API và dashboard
+
+Speed layer với PhoBERT và ô tổng hợp 5 phút. Bước đầu xuất mô hình trên máy host, chỉ làm một lần:
+
+```bash
+pip install torch onnx onnxscript -e ".[crawler,sentiment,api,dashboard]"
+python scripts/export_sentiment_onnx.py --output data/models/sentiment
+docker compose exec -d spark spark-submit jobs/speed_sentiment.py --enable-windows   --mongo-uri "mongodb://mongodb:27017/?directConnection=true" --mongo-password-file ""   --sentiment-model-dir /workspace/data/models/sentiment
+```
+
+API và dashboard, mỗi lệnh một cửa sổ:
+
+```bash
+uvicorn api.main:app --port 8000                  # http://localhost:8000/docs
+python -m streamlit run dashboards/app.py         # http://localhost:8501
+```
+
+Xem thử dashboard đầy đủ khi chưa có số batch: `python -m api.seed_fake`, rồi chạy API với biến môi trường `VP_MONGO_DB=vietpulse_fake`.
+
+Phát lại tình huống biên và đo độ trễ:
+
+```bash
+python -m crawlers.replay send                    # in ra mã run
+python -m crawlers.replay verify --run <mã>
+python -m crawlers.measure_latency --samples 12
+```
+
+Triển khai trên cụm: [processing-runbook.md](infra/docs/processing-runbook.md), rồi [app-runbook.md](infra/docs/app-runbook.md).

@@ -312,29 +312,29 @@ Trạng thái mỗi việc là một trong ba giá trị: **Chưa bắt đầu**
 | M2.2 | Crawler RSS một trang báo gửi vào Kafka | Thắng | Đang làm |
 | M2.3 | speed-sentiment bản đầu (sentiment tạm bằng luật) ghi vào Elasticsearch | Quang | Đang làm |
 | M2.4 | 1 dashboard Kibana hiển thị kết quả real-time | Quang | Đang làm |
-| M2.5 | Image build tự động qua GitHub Actions | Thạch | Chưa bắt đầu |
+| M2.5 | Image build tự động qua GitHub Actions | Thạch | Đang làm |
 
 ### M3 · Cuối tuần 5 · Lambda đủ với một nguồn
 
 | # | Việc | Phụ trách | Trạng thái |
 | --- | --- | --- | --- |
 | M3.1 | HDFS và Hive Metastore chạy trên k3s | Đạt | Chưa bắt đầu |
-| M3.2 | raw-ingest ghi xuống HDFS | Quang | Chưa bắt đầu |
+| M3.2 | raw-ingest ghi xuống HDFS | Quang | Đang làm |
 | M3.3 | batch-clean và batch-publish chạy hằng đêm | Đạt | Chưa bắt đầu |
-| M3.4 | MongoDB chạy trên k3s; API gộp batch view và real-time view theo mốc T | Quang | Chưa bắt đầu |
+| M3.4 | MongoDB chạy trên k3s; API gộp batch view và real-time view theo mốc T | Thái | Đang làm |
 | M3.5 | Backfill lịch sử bắt đầu chạy | Thắng | Chưa bắt đầu |
-| M3.6 | Grafana có dashboard cơ bản cho Spark và Kafka | Thạch | Chưa bắt đầu |
+| M3.6 | Grafana có dashboard cơ bản cho Spark và Kafka | Thạch | Đang làm |
 
 ### M4 · Cuối tuần 8 · Đóng băng tính năng
 
 | # | Việc | Phụ trách | Trạng thái |
 | --- | --- | --- | --- |
-| M4.1 | Đủ 3 nguồn bắt buộc: thêm bình luận báo và VOZ | Thắng | Chưa bắt đầu |
-| M4.2 | PhoBERT thật (ONNX) ở cả speed layer và batch layer | Thái | Chưa bắt đầu |
+| M4.1 | Đủ 3 nguồn bắt buộc: thêm bình luận báo và VOZ | Thắng | Đang làm |
+| M4.2 | PhoBERT thật (ONNX) ở cả speed layer và batch layer | Thái | Đang làm |
 | M4.3 | Gắn tag, chủ đề, thực thể; reference-refresh chạy hằng tuần | Thái | Chưa bắt đầu |
 | M4.4 | batch-analytics: join, chỉ số ngày, khoảng cách báo chí và dư luận | Đạt | Chưa bắt đầu |
 | M4.5 | LDA và đồ thị thực thể bằng GraphFrames | Thái | Chưa bắt đầu |
-| M4.6 | Dashboard Kibana và Streamlit đầy đủ | Quang | Chưa bắt đầu |
+| M4.6 | Dashboard Kibana và Streamlit đầy đủ | Quang | Đang làm |
 | M4.7 | Rà đủ 6 nhóm yêu cầu Spark của guideline | Thái | Chưa bắt đầu |
 | M4.8 | (Tùy chọn) Crawler bình luận YouTube, chỉ làm khi M4.1–M4.7 đã xong | Thắng | Chưa bắt đầu |
 
@@ -348,11 +348,32 @@ Trạng thái mỗi việc là một trong ba giá trị: **Chưa bắt đầu**
 | M5.4 | Báo cáo 4 phần, Lessons Learned theo đúng mẫu guideline | Cả nhóm, Thái tổng hợp | Chưa bắt đầu |
 | M5.5 | Slide và video demo dự phòng | Thạch | Chưa bắt đầu |
 | M5.6 | Tập demo 2 lần trên cụm thật | Cả nhóm | Chưa bắt đầu |
-| M5.7 | Script replay và file Parquet có edge case cho phần 2 của demo | Quang | Chưa bắt đầu |
+| M5.7 | Script replay và file Parquet có edge case cho phần 2 của demo | Quang | Đang làm |
 
 ## 11. Theo dõi hằng tuần
 
 Cuối mỗi tuần, thêm một mục mới lên trên cùng của phần này: ghi việc đã làm, người phụ trách, link PR, và câu hỏi cho tuần tới. Mỗi câu hỏi phải gắn với một việc trong bảng mốc (thêm việc mới nếu chưa có), để luôn có người được giao trả lời. Câu hỏi chưa xong thì chép sang tuần sau. Đồng thời cập nhật cột Trạng thái ở các bảng mốc phía trên.
+
+### Tuần 9 · 07/12–13/12/2026
+
+Tuần chạy nước rút, chỉ Thái và Đạt làm. Hợp đồng giữa batch và API: [contracts/batch-serving.md](contracts/batch-serving.md).
+
+**Đã làm trong tuần**
+
+| Việc | Phụ trách | Trạng thái | PR / ghi chú |
+| --- | --- | --- | --- |
+| M3.4 · API gộp số batch và số real-time theo mốc T | Thái | Đang làm | chạy trên Compose; còn triển khai lên cụm |
+| M3.6 · Grafana cho Spark và Kafka | Thái | Đang làm | có cấu hình và dashboard; chờ cụm để cài, xem infra/docs/app-runbook.md |
+| M4.2 · PhoBERT ở speed layer | Thái | Đang làm | chạy trên Compose: 24 tài liệu/giây mỗi luồng; phần batch do Đạt làm |
+| M4.6 · Dashboard Streamlit | Thái | Đang làm | 4 trang; chờ số batch thật |
+| M5.7 · Phát lại tình huống biên | Thái | Đang làm | chạy đúng trên Compose: 2.145 bản ghi, không mất, không trùng |
+
+**Câu hỏi cho tuần tới**
+
+- [x] Dữ liệu replay của demo cũng chảy xuống /raw qua raw-ingest; đánh dấu và loại khỏi master dataset bằng cách nào? → M5.7: record_id bắt đầu bằng `replay:`, batch-clean bỏ đi
+- [x] Bản trên k3s dùng đúng phiên bản như docker-compose chưa? → M2.1: Spark cùng 4.0.4; các dịch vụ khác trên cụm mới hơn, xem infra/versions.yaml
+- [ ] Mục tiêu vài triệu bản ghi cần backfill bao nhiêu bài cũ và bắt đầu từ khi nào? → M3.5 (Đạt)
+- [ ] Dùng mô hình cảm xúc nào trong hai ứng viên của Đạt? → M4.2 (Thái)
 
 ### Tuần 1 · 12/10–18/10/2026
 

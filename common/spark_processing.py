@@ -3,12 +3,13 @@
 Kiểm envelope bằng SQL; chỉ chuẩn hóa và chấm sentiment mới chạy Python UDF.
 """
 
-from pyspark.sql import DataFrame, Window
+from pyspark.sql import Column, DataFrame, Window
 from pyspark.sql import functions as F
 from pyspark.sql import types as T
 
 from common.envelope import REQUIRED_FIELDS, SOURCES
-from common.text_processing import analyze_sentiment, normalize_text
+from common.sentiment import score_text
+from common.text_processing import normalize_text
 
 SOURCE_TOPICS = {
     "news_article": "raw.news.articles",
@@ -87,33 +88,35 @@ def parse_kafka_records(records: DataFrame, allow_backfill: bool = False) -> Dat
     )
 
 
-@F.udf(
-    T.StructType(
-        [
-            T.StructField("normalized_text", T.StringType()),
-            T.StructField(
-                "sentiment",
-                T.StructType(
-                    [
-                        T.StructField("label", T.StringType()),
-                        T.StructField("score", T.DoubleType()),
-                        T.StructField("model", T.StringType()),
-                    ]
-                ),
-            ),
-        ]
-    )
+SENTIMENT_TYPE = T.StructType(
+    [
+        T.StructField("label", T.StringType()),
+        T.StructField("score", T.DoubleType()),
+        T.StructField("model", T.StringType()),
+    ]
 )
-def _score_text(text):
-    normalized = normalize_text(text)
-    return {
-        "normalized_text": normalized,
-        "sentiment": {**analyze_sentiment(text), "model": "rules-v1"},
-    }
+_normalize_text = F.udf(normalize_text, T.StringType())
 
 
-def build_documents(valid: DataFrame) -> DataFrame:
-    """Tạo tài liệu tìm kiếm; khóa ghép tránh trùng id bài báo với id bình luận cùng trang."""
+def sentiment_udf(model_dir: str = ""):
+    """UDF chấm sentiment; model_dir rỗng thì chấm bằng luật."""
+    return F.udf(lambda text: score_text(text, model_dir), SENTIMENT_TYPE)
+
+
+def speed_text() -> Column:
+    """Văn bản speed layer đem chấm: bài báo chỉ lấy tóm tắt (rỗng thì tiêu đề), còn lại lấy content."""
+    payload = F.col("envelope.payload")
+    summary = F.when(F.trim(payload["summary"]) != "", payload["summary"])
+    return F.when(
+        F.col("envelope.source") == "news_article", F.coalesce(summary, payload["title"], F.lit(""))
+    ).otherwise(F.coalesce(payload["content"], F.lit("")))
+
+
+def build_documents(valid: DataFrame, scored_text: Column | None = None, model_dir: str = "") -> DataFrame:
+    """Tạo tài liệu tìm kiếm; khóa ghép tránh trùng id bài báo với id bình luận cùng trang.
+
+    scored_text là văn bản đem chấm sentiment; mặc định là toàn bộ văn bản của tài liệu.
+    """
     # Chọn bản mới nhất trong batch để các task ghi song song không đua nhau trên cùng _id.
     latest = Window.partitionBy("envelope.source", "envelope.record_id").orderBy(
         F.col("ingest_time").desc(),
@@ -127,7 +130,12 @@ def build_documents(valid: DataFrame) -> DataFrame:
         F.col("envelope.source") == "news_article",
         F.concat_ws("\n", payload["title"], payload["summary"], payload["body"]),
     ).otherwise(F.coalesce(payload["content"], F.lit("")))
-    documents = valid.withColumn("analysis", _score_text(text))
+    documents = valid.withColumns(
+        {
+            "normalized_text": _normalize_text(text),
+            "sentiment": sentiment_udf(model_dir)(text if scored_text is None else scored_text),
+        }
+    )
     searchable = (
         "site",
         "url",
@@ -149,8 +157,8 @@ def build_documents(valid: DataFrame) -> DataFrame:
         "envelope.schema_version",
         F.get_json_object("raw_value", "$.payload").alias("payload_json"),
         *[payload[name].alias(name) for name in searchable],
-        "analysis.normalized_text",
-        "analysis.sentiment",
+        "normalized_text",
+        "sentiment",
     )
 
 

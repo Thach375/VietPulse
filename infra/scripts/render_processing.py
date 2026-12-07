@@ -12,10 +12,13 @@ DIGEST = re.compile(r"[a-z0-9][a-z0-9./:_-]*@sha256:[a-f0-9]{64}")
 
 
 def render(objects, images, pull_secret=None):
-    if set(images) != {"spark", "crawler"} or any(
+    if set(images) != {"spark", "crawler", "app"} or any(
         not DIGEST.fullmatch(value or "") for value in images.values()
     ):
-        raise ValueError("Supply actual published spark and crawler image references with @sha256 digests")
+        raise ValueError(
+            "Supply actual published spark, crawler and app image references with @sha256 digests"
+        )
+    placeholders = {f"REQUIRED_{name.upper()}_IMAGE": image for name, image in images.items()}
     if pull_secret and not re.fullmatch(r"[a-z0-9]([a-z0-9.-]*[a-z0-9])?", pull_secret):
         raise ValueError("Invalid image pull Secret name")
 
@@ -24,9 +27,7 @@ def render(objects, images, pull_secret=None):
             return {key: replace(item) for key, item in value.items()}
         if isinstance(value, list):
             return [replace(item) for item in value]
-        return {"REQUIRED_SPARK_IMAGE": images["spark"], "REQUIRED_CRAWLER_IMAGE": images["crawler"]}.get(
-            value, value
-        )
+        return placeholders.get(value, value)
 
     result = replace(objects)
     for resource in result:
@@ -48,6 +49,12 @@ def render(objects, images, pull_secret=None):
             resource["spec"]["jobTemplate"]["spec"]["template"]["spec"]["imagePullSecrets"] = [
                 {"name": pull_secret}
             ]
+        elif (
+            resource["kind"] == "Deployment"
+            and resource["metadata"]["name"] in ("vietpulse-api", "vietpulse-dashboard")
+            and pull_secret
+        ):
+            resource["spec"]["template"]["spec"]["imagePullSecrets"] = [{"name": pull_secret}]
     result.append(
         {
             "apiVersion": "v1",

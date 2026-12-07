@@ -1,0 +1,134 @@
+# API và dashboard trên node 1 (vietpulse.io/serving), cùng namespace serving để dùng thẳng Secret của
+# MongoDB và ECK. Traefik của k3s: http://<IP node bất kỳ>/ là dashboard, /api/ là API.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vietpulse-api
+  labels: {app: vietpulse-api}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: vietpulse-api}}
+  template:
+    metadata: {labels: {app: vietpulse-api}}
+    spec:
+      automountServiceAccountToken: false
+      nodeSelector: {vietpulse.io/serving: "true"}
+      securityContext: {runAsNonRoot: true, runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000}
+      containers:
+        - name: api
+          image: REQUIRED_APP_IMAGE
+          command: [python3, -m, uvicorn, "api.main:app", --host, 0.0.0.0, --port, "8000", --root-path, /api]
+          ports: [{name: http, containerPort: 8000}]
+          env:
+            - {name: VP_MONGO_URI, value: "mongodb://vietpulse-mongodb-svc.serving.svc.cluster.local:27017/?directConnection=true"}
+            - {name: VP_MONGO_PASSWORD_FILE, value: /var/run/vietpulse/mongo/password}
+            - {name: VP_ES_URL, value: "https://vietpulse-es-es-http.serving.svc:9200"}
+            - {name: VP_ES_PASSWORD_FILE, value: /var/run/vietpulse/es/password}
+            - {name: VP_ES_CA_FILE, value: /var/run/vietpulse/es-ca/ca.crt}
+          readinessProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 15
+            timeoutSeconds: 10
+          livenessProbe:
+            httpGet: {path: /live, port: http}
+            periodSeconds: 20
+          resources:
+            requests: {cpu: 100m, memory: 192Mi}
+            limits: {cpu: "1", memory: 512Mi}
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+          volumeMounts:
+            - {name: mongo, mountPath: /var/run/vietpulse/mongo, readOnly: true}
+            - {name: elastic, mountPath: /var/run/vietpulse/es, readOnly: true}
+            - {name: elastic-ca, mountPath: /var/run/vietpulse/es-ca, readOnly: true}
+      volumes:
+        - name: mongo
+          secret: {secretName: vietpulse-mongodb-password, defaultMode: 0440}
+        - name: elastic
+          secret:
+            secretName: vietpulse-es-es-elastic-user
+            defaultMode: 0440
+            items: [{key: elastic, path: password}]
+        - name: elastic-ca
+          secret:
+            secretName: vietpulse-es-es-http-certs-public
+            items: [{key: tls.crt, path: ca.crt}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: vietpulse-api}
+spec:
+  selector: {app: vietpulse-api}
+  ports: [{name: http, port: 80, targetPort: http}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vietpulse-dashboard
+  labels: {app: vietpulse-dashboard}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: vietpulse-dashboard}}
+  template:
+    metadata: {labels: {app: vietpulse-dashboard}}
+    spec:
+      automountServiceAccountToken: false
+      nodeSelector: {vietpulse.io/serving: "true"}
+      securityContext: {runAsNonRoot: true, runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000}
+      containers:
+        - name: dashboard
+          image: REQUIRED_APP_IMAGE
+          command: [python3, -m, streamlit, run, dashboards/app.py, --server.port, "8501", --server.address, 0.0.0.0, --server.headless, "true"]
+          ports: [{name: http, containerPort: 8501}]
+          env:
+            - {name: VP_API_URL, value: "http://vietpulse-api.serving.svc.cluster.local"}
+            - {name: TZ, value: Asia/Ho_Chi_Minh}
+          readinessProbe:
+            httpGet: {path: /_stcore/health, port: http}
+          livenessProbe:
+            httpGet: {path: /_stcore/health, port: http}
+            initialDelaySeconds: 20
+            periodSeconds: 20
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {cpu: "1", memory: 768Mi}
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: vietpulse-dashboard}
+spec:
+  selector: {app: vietpulse-dashboard}
+  ports: [{name: http, port: 80, targetPort: http}]
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: {name: strip-api}
+spec:
+  stripPrefix: {prefixes: [/api]}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: vietpulse-api
+  annotations:
+    traefik.ingress.kubernetes.io/router.middlewares: serving-strip-api@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend: {service: {name: vietpulse-api, port: {name: http}}}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata: {name: vietpulse-dashboard}
+spec:
+  ingressClassName: traefik
+  rules:
+    - http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend: {service: {name: vietpulse-dashboard, port: {name: http}}}

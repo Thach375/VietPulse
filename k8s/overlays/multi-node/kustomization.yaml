@@ -6,3 +6,4 @@ resources:
   - ../../base/serving
   - ../../base/processing
   - ../../base/ingestion
+  - ../../base/application

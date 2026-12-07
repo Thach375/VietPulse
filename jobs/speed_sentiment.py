@@ -1,4 +1,4 @@
-"""Query A: Kafka → sentiment bằng luật → Elasticsearch, Kafka DLQ.
+"""Query A: Kafka → sentiment (PhoBERT ONNX hoặc luật) → Elasticsearch, Kafka DLQ.
 
 Chạy: spark-submit jobs/speed_sentiment.py --checkpoint-location data/checkpoints/speed-sentiment-documents
 Mapping cần được tạo trước bằng jobs.setup_elasticsearch.
@@ -12,12 +12,14 @@ from urllib.parse import urlsplit
 from pyspark.sql import DataFrame, SparkSession
 from pyspark.sql import functions as F
 
+from common.sentiment import BATCH_MODEL
 from common.spark_processing import (
     DEFAULT_TOPICS,
     SOURCE_TOPICS,
     build_dlq,
     build_documents,
     parse_kafka_records,
+    speed_text,
 )
 from jobs.es_http import bulk_index_partition
 from jobs.setup_elasticsearch import setup_elasticsearch
@@ -44,6 +46,7 @@ class JobConfig:
     window_checkpoint: str = WindowConfig.window_checkpoint
     mongo_uri: str = WindowConfig.mongo_uri
     mongo_password_file: str = WindowConfig.mongo_password_file
+    sentiment_model_dir: str = ""
 
     def __post_init__(self):
         if not self.checkpoint_location.strip():
@@ -68,11 +71,15 @@ class JobConfig:
             mongo_uri=self.mongo_uri,
             mongo_password_file=self.mongo_password_file,
             available_now=self.available_now,
+            sentiment_model_dir=self.sentiment_model_dir,
         )
 
 
 def write_documents(documents: DataFrame, config: JobConfig):
-    documents.foreachPartition(lambda rows: bulk_index_partition(rows, config.es_url, config.docs_index))
+    # Bản batch đã chấm (phobert-v1) là bản chuẩn, speed layer không được ghi đè.
+    documents.foreachPartition(
+        lambda rows: bulk_index_partition(rows, config.es_url, config.docs_index, protect_model=BATCH_MODEL)
+    )
 
 
 def write_dlq(errors: DataFrame, config: JobConfig):
@@ -98,7 +105,8 @@ def process_batch(records: DataFrame, batch_id: int, config: JobConfig):
             for row in parsed.groupBy(F.col("error").isNull().alias("valid")).count().collect()
         }
         if counts.get(True, 0):
-            write_documents(build_documents(parsed.filter(F.col("error").isNull())), config)
+            valid = parsed.filter(F.col("error").isNull())
+            write_documents(build_documents(valid, speed_text(), config.sentiment_model_dir), config)
         if counts.get(False, 0):
             write_dlq(build_dlq(parsed.filter(F.col("error").isNotNull())), config)
         LOGGER.info(
@@ -157,7 +165,14 @@ def parse_args(argv=None):
     parser.add_argument("--dedup-checkpoint", default=WindowConfig.dedup_checkpoint)
     parser.add_argument("--window-checkpoint", default=WindowConfig.window_checkpoint)
     parser.add_argument("--mongo-uri", default=WindowConfig.mongo_uri)
-    parser.add_argument("--mongo-password-file", default=WindowConfig.mongo_password_file)
+    parser.add_argument(
+        "--mongo-password-file",
+        default=WindowConfig.mongo_password_file,
+        help="để rỗng khi MongoDB không bật xác thực (Compose)",
+    )
+    parser.add_argument(
+        "--sentiment-model-dir", default="", help="thư mục PhoBERT ONNX; để rỗng thì chấm bằng luật"
+    )
     args = vars(parser.parse_args(argv))
     args["topics"] = tuple(topic.strip() for topic in args["topics"].split(",") if topic.strip())
     return JobConfig(**args)

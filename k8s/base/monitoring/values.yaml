@@ -1,0 +1,42 @@
+# Giá trị Helm cho kube-prometheus-stack, phiên bản chart ở infra/versions.yaml. Cách cài: infra/docs/app-runbook.md
+# Chỉ giữ phần cần cho demo: Prometheus, Grafana, node-exporter, kube-state-metrics.
+alertmanager: {enabled: false}
+defaultRules: {create: false}
+# k3s gộp các thành phần control plane vào một tiến trình nên không có endpoint riêng để lấy số.
+kubeControllerManager: {enabled: false}
+kubeScheduler: {enabled: false}
+kubeProxy: {enabled: false}
+kubeEtcd: {enabled: false}
+prometheusOperator:
+  nodeSelector: {vietpulse.io/monitoring: "true"}
+  resources:
+    requests: {cpu: 50m, memory: 128Mi}
+    limits: {cpu: 500m, memory: 256Mi}
+kube-state-metrics:
+  nodeSelector: {vietpulse.io/monitoring: "true"}
+prometheus:
+  prometheusSpec:
+    nodeSelector: {vietpulse.io/monitoring: "true"}
+    retention: 5d
+    retentionSize: 4GB
+    scrapeInterval: 30s
+    # Nhận PodMonitor ở k8s/base/monitoring dù không mang nhãn của bản cài Helm.
+    podMonitorSelectorNilUsesHelmValues: false
+    serviceMonitorSelectorNilUsesHelmValues: false
+    resources:
+      requests: {cpu: 200m, memory: 512Mi}
+      limits: {cpu: "1", memory: 1536Mi}
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: local-path
+          accessModes: [ReadWriteOnce]
+          resources: {requests: {storage: 5Gi}}
+grafana:
+  nodeSelector: {vietpulse.io/monitoring: "true"}
+  admin: {existingSecret: grafana-admin, userKey: username, passwordKey: password}
+  # Mở ở http://<IP node bất kỳ>:30300, không đi qua Traefik vì đường dẫn / là của dashboard Streamlit.
+  service: {type: NodePort, nodePort: 30300}
+  resources:
+    requests: {cpu: 100m, memory: 192Mi}
+    limits: {cpu: 500m, memory: 512Mi}

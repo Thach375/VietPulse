@@ -1,0 +1,20 @@
+{
+  "measured_at": "2026-12-07T16:30:31+00:00",
+  "unit": "seconds",
+  "search": {
+    "samples": 12,
+    "missing": 0,
+    "min": 20.94,
+    "p50": 33.51,
+    "p95": 48.08,
+    "max": 49.0
+  },
+  "timeline": {
+    "samples": 12,
+    "missing": 0,
+    "min": 50.84,
+    "p50": 66.09,
+    "p95": 73.61,
+    "max": 73.91
+  }
+}
