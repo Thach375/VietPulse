@@ -3,3 +3,8 @@
 *.sh text eol=lf
 *.conf text eol=lf
 Dockerfile text eol=lf
+# Script hạ tầng đọc các file này bằng bash; CRLF làm hỏng việc đọc phiên bản và inventory.
+*.yaml text eol=lf
+*.yml text eol=lf
+*.env text eol=lf
+*.env.example text eol=lf

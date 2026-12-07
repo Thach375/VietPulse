@@ -19,6 +19,9 @@ from common.spark_processing import (
     build_documents,
     parse_kafka_records,
 )
+from jobs.es_http import bulk_index_partition
+from jobs.setup_elasticsearch import setup_elasticsearch
+from jobs.speed_window import WindowConfig, start_dedup_query, start_window_query
 
 LOGGER = logging.getLogger(__name__)
 
@@ -35,6 +38,12 @@ class JobConfig:
     docs_index: str = "vp-docs"
     dlq_index: str = "vp-dlq"
     available_now: bool = False
+    enable_windows: bool = False
+    dedup_output_path: str = WindowConfig.output_path
+    dedup_checkpoint: str = WindowConfig.dedup_checkpoint
+    window_checkpoint: str = WindowConfig.window_checkpoint
+    mongo_uri: str = WindowConfig.mongo_uri
+    mongo_password_file: str = WindowConfig.mongo_password_file
 
     def __post_init__(self):
         if not self.checkpoint_location.strip():
@@ -48,37 +57,37 @@ class JobConfig:
             raise ValueError("es_url phải là http(s)://host[:port]")
         if target.username or target.password or target.query or target.fragment:
             raise ValueError("es_url không chứa thông tin đăng nhập, query hay fragment")
+        if self.enable_windows:
+            self.window_config()
 
-    def es_options(self):
-        target = urlsplit(self.es_url)
-        return {
-            "es.nodes": target.hostname,
-            "es.port": str(target.port or (443 if target.scheme == "https" else 9200)),
-            "es.net.ssl": str(target.scheme == "https").lower(),
-            "es.nodes.wan.only": "true",
-            "es.mapping.id": "document_id",
-            "es.spark.dataframe.write.null": "true",
-            "es.write.operation": "index",
-            "es.index.auto.create": "false",
-        }
+    def window_config(self) -> WindowConfig:
+        return WindowConfig(
+            output_path=self.dedup_output_path,
+            dedup_checkpoint=self.dedup_checkpoint,
+            window_checkpoint=self.window_checkpoint,
+            mongo_uri=self.mongo_uri,
+            mongo_password_file=self.mongo_password_file,
+            available_now=self.available_now,
+        )
 
 
 def write_documents(documents: DataFrame, config: JobConfig):
-    documents.write.format("es").mode("append").options(**config.es_options()).save(config.docs_index)
+    documents.foreachPartition(lambda rows: bulk_index_partition(rows, config.es_url, config.docs_index))
 
 
 def write_dlq(errors: DataFrame, config: JobConfig):
     # Ngày Kafka ổn định qua retry, không đổi index nếu batch được chạy lại sang ngày khác.
     indexed = errors.withColumn("index_day", F.date_format("kafka_timestamp", "yyyy.MM.dd"))
-    options = {**config.es_options(), "es.index.auto.create": "true", "es.mapping.exclude": "index_day"}
-    indexed.write.format("es").mode("append").options(**options).save(f"{config.dlq_index}-{{index_day}}")
+    indexed.foreachPartition(
+        lambda rows: bulk_index_partition(rows, config.es_url, config.dlq_index, "index_day")
+    )
     fields = [name for name in errors.columns if name != "document_id"]
     errors.select(
         F.col("document_id").alias("key"),
         F.to_json(F.struct(*fields), {"ignoreNullFields": "false"}).alias("value"),
     ).write.format("kafka").option("kafka.bootstrap.servers", config.bootstrap_servers).option(
         "topic", "dlq.raw"
-    ).save()
+    ).option("kafka.acks", "all").option("kafka.enable.idempotence", "true").save()
 
 
 def process_batch(records: DataFrame, batch_id: int, config: JobConfig):
@@ -100,9 +109,8 @@ def process_batch(records: DataFrame, batch_id: int, config: JobConfig):
         parsed.unpersist()
 
 
-def start_query(spark: SparkSession, config: JobConfig):
-    spark.conf.set("spark.sql.session.timeZone", "UTC")
-    records = (
+def read_records(spark: SparkSession, config: JobConfig):
+    return (
         spark.readStream.format("kafka")
         .option("kafka.bootstrap.servers", config.bootstrap_servers)
         .option("subscribe", ",".join(config.topics))
@@ -111,6 +119,11 @@ def start_query(spark: SparkSession, config: JobConfig):
         .option("maxOffsetsPerTrigger", config.max_offsets_per_trigger)
         .load()
     )
+
+
+def start_query(spark: SparkSession, config: JobConfig):
+    spark.conf.set("spark.sql.session.timeZone", "UTC")
+    records = read_records(spark, config)
     writer = (
         records.writeStream.queryName("speed-sentiment-documents")
         .outputMode("append")
@@ -139,6 +152,12 @@ def parse_args(argv=None):
     parser.add_argument(
         "--available-now", action="store_true", help="xử lý backlog rồi thoát, giữ checkpoint để chạy tiếp"
     )
+    parser.add_argument("--enable-windows", action="store_true")
+    parser.add_argument("--dedup-output-path", default=WindowConfig.output_path)
+    parser.add_argument("--dedup-checkpoint", default=WindowConfig.dedup_checkpoint)
+    parser.add_argument("--window-checkpoint", default=WindowConfig.window_checkpoint)
+    parser.add_argument("--mongo-uri", default=WindowConfig.mongo_uri)
+    parser.add_argument("--mongo-password-file", default=WindowConfig.mongo_password_file)
     args = vars(parser.parse_args(argv))
     args["topics"] = tuple(topic.strip() for topic in args["topics"].split(",") if topic.strip())
     return JobConfig(**args)
@@ -148,9 +167,31 @@ def main():
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     config = parse_args()
     spark = SparkSession.builder.appName("vietpulse-speed-sentiment").getOrCreate()
+    spark.conf.set("spark.sql.session.timeZone", "UTC")
+    queries = []
     try:
-        start_query(spark, config).awaitTermination()
+        setup_elasticsearch(config.es_url, config.docs_index, config.dlq_index)
+        documents = start_query(spark, config)
+        queries.append(documents)
+        if config.enable_windows:
+            window_config = config.window_config()
+            dedup = start_dedup_query(read_records(spark, config), window_config)
+            queries.append(dedup)
+            if config.available_now:
+                documents.awaitTermination()
+                dedup.awaitTermination()
+            windows = start_window_query(spark, window_config)
+            queries.append(windows)
+        if config.available_now:
+            for query in queries:
+                query.awaitTermination()
+        else:
+            spark.streams.awaitAnyTermination()
+            raise RuntimeError("A continuous speed-sentiment query terminated unexpectedly")
     finally:
+        for query in queries:
+            if query.isActive:
+                query.stop()
         spark.stop()
 
 

@@ -16,7 +16,7 @@ Envelope trong Kafka vẫn theo `contracts/envelope.schema.json` và `common/env
 | Khóa tài liệu | `document_id = source:record_id`, ví dụ `news_article:vnexpress:5133904`. Trùng với key Kafka và `_id` trong `vp-docs`. |
 | Khóa bài báo | `article_key = site:article_id`, ví dụ `vnexpress:5133904`. Bằng `record_id` của bài; bình luận ghép từ `payload.site` và `payload.article_id`. |
 | Thư mục gốc | Biến môi trường `VP_DATA_ROOT`. Dev: `/workspace/data`. Cụm: `hdfs://hdfs-namenode.storage.svc.cluster.local:8020/vietpulse`. Không hardcode. |
-| Catalog | Hive Metastore 3.1.3, database `vietpulse`. Bảng ghi bằng `saveAsTable` với `path` nằm dưới `VP_DATA_ROOT`. |
+| Catalog | Spark 4.0.4, Hive Metastore 4.0.1, database `vietpulse`. Bảng ghi bằng `saveAsTable` với `path` nằm dưới `VP_DATA_ROOT`. |
 | Ghi lại | `spark.sql.sources.partitionOverwriteMode=dynamic`. Chạy lại cùng đầu vào phải ra cùng kết quả. |
 | Dữ liệu replay | `record_id` bắt đầu bằng `replay:`. Vẫn nằm trong `/raw`, batch-clean bỏ khỏi `/clean`. |
 
