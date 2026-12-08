@@ -399,6 +399,7 @@ def test_matching_installation_is_reused_and_conflicting_config_is_preserved(clu
     assert result.returncode == 0, result.stderr
     assert len(state["installs"]) == 1
     config = cluster.root / "host-1/config/config.yaml"
+    assert 'flannel-iface: "eth0"' in config.read_text()
     config.write_text("# Existing cluster managed separately\n")
     result, state, _ = cluster("01-install-k3s-server.sh", "--node", "1")
     assert result.returncode != 0

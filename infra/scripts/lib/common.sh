@@ -297,7 +297,8 @@ os_id=$(awk -F= '$1 == "ID" {gsub(/"/, "", $2); print $2}' /etc/os-release)
 os_version=$(awk -F= '$1 == "VERSION_ID" {gsub(/"/, "", $2); print $2}' /etc/os-release)
 [[ $os_id == ubuntu && ( $os_version == 22.04 || $os_version == 24.04 ) ]] || fail 'Prepare Ubuntu 22.04 or 24.04 LTS first'
 [[ -z $(swapon --show --noheadings) ]] || fail 'Active swap detected; complete Ubuntu swap preparation manually'
-ip -4 -o address show | awk -v address="$address" '{split($4, parts, "/"); if (parts[1] == address) found=1} END {exit !found}' || fail 'Inventory IP is not assigned to this host'
+interface=$(ip -4 -o address show | awk -v address="$address" '{split($4, parts, "/"); if (parts[1] == address) name=$2} END {print name}')
+[[ -n $interface ]] || fail 'Inventory IP is not assigned to this host'
 [[ -d $storage_path ]] || fail 'Configured storage directory does not exist'
 findmnt --target "$storage_path" --output SOURCE,FSTYPE,TARGET
 df -Pk -- "$storage_path"
@@ -319,6 +320,8 @@ cat > "$desired" <<YAML
 # Managed by VietPulse Task 2; conflicting configurations require operator review.
 node-name: "vp-node-$node"
 node-ip: "$address"
+# Without this, Flannel uses the default-route interface, which is wrong over a VPN.
+flannel-iface: "$interface"
 YAML
 service=k3s
 if [[ $role == server ]]; then
