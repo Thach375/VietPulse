@@ -13,9 +13,11 @@ work_dir=$(mktemp -d)
 trap 'rm -rf -- "$work_dir"' EXIT
 cluster_gate
 on_node 1 <<'REMOTE' > "$work_dir/resources.json"
-for workload in deployment/mongodb-kubernetes-operator statefulset/elastic-operator statefulset/vietpulse-mongodb statefulset/vietpulse-es-es-data deployment/vietpulse-kibana-kb; do
+for workload in deployment/mongodb-kubernetes-operator statefulset/elastic-operator statefulset/vietpulse-mongodb deployment/vietpulse-kibana-kb; do
     k -n serving rollout status "$workload" --timeout=300s >&2
 done
+# ECK sets OnDelete on the Elasticsearch StatefulSet, so rollout status cannot be used there.
+k -n serving wait --for=jsonpath='{.status.phase}'=Ready elasticsearch/vietpulse-es --timeout=300s >&2
 k -n serving wait --for=jsonpath='{.status.phase}'=Running mongodbcommunity/vietpulse-mongodb --timeout=300s >&2
 k -n serving get mongodbcommunity,elasticsearch,kibana,pod,pvc,service -o json
 REMOTE
@@ -114,6 +116,14 @@ http_probe() {
     k -n serving exec "$probe" -c http -- sh /probes/elastic-probe.sh "$kind" "$marker" > "$work_dir/$kind.json"
     [[ $kind == write || $kind == unauth ]] || python3 "$work_dir/checks.py" "$kind" "$work_dir/$kind.json" --marker "$marker"
 }
+wait_es_probe() {
+    local attempt
+    for attempt in {1..30}; do
+        if http_probe health && http_probe document && http_probe search; then return 0; fi
+        sleep 2
+    done
+    fail 'Elasticsearch marker check failed after the pod restart'
+}
 wait_kibana_probe() {
     local attempt
     for attempt in {1..30}; do
@@ -138,7 +148,8 @@ for pod in "$mongo_pod" "$es_pod"; do
     if [[ $pod == "$mongo_pod" ]]; then
         wait_mongo_probe
     else
-        for kind in health document search; do http_probe "$kind"; done
+        # The Service endpoint can lag behind pod readiness; retry like MongoDB.
+        wait_es_probe
         wait_kibana_probe
     fi
 done
