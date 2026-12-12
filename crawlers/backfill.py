@@ -110,12 +110,24 @@ def tuoitre_day(article_id: str) -> date:
     return date(2000 + int(article_id[3:5]), int(article_id[5:7]), int(article_id[7:9]))
 
 
-def list_tuoitre_page(session: PoliteSession, category: str, page: int) -> list[tuple[Listed, date]]:
-    url = (
-        f"https://tuoitre.vn/{category}/trang-{page}.htm"
-        if page > 1
-        else f"https://tuoitre.vn/{category}.htm"
-    )
+def tuoitre_zone(session: PoliteSession, category: str) -> str:
+    """Mã chuyên mục (zoneId) nằm trong thẻ ẩn `hdZoneId` của trang chuyên mục."""
+    soup = BeautifulSoup(session.get(f"https://tuoitre.vn/{category}.htm").text, "html.parser")
+    tag = soup.find("input", id="hdZoneId")
+    if tag is None or not (tag.get("value") or "").isdigit():
+        raise ValueError(f"không thấy hdZoneId của chuyên mục {category}")
+    return tag["value"]
+
+
+def list_tuoitre_page(
+    session: PoliteSession, category: str, zone: str, page: int
+) -> list[tuple[Listed, date]]:
+    """Một trang danh sách bài theo thứ tự thời gian.
+
+    `/{category}/trang-N.htm` luôn trả về trang đầu, nên dùng đường dẫn mà nút "Xem thêm" gọi:
+    `/timeline/{zoneId}/trang-N.htm`.
+    """
+    url = f"https://tuoitre.vn/timeline/{zone}/trang-{page}.htm"
     found: dict[str, tuple[Listed, date]] = {}
     for anchor in BeautifulSoup(session.get(url).text, "html.parser").select("a[href]"):
         match = _TT_ARTICLE.match(anchor["href"])
@@ -234,11 +246,25 @@ class Crawler:
 
     def crawl_tuoitre(self, since: date, until: date, max_pages: int) -> None:
         for category in CATEGORIES:
+            zone = self.call(tuoitre_zone, self.session, category)
+            if zone is None:
+                continue
+            previous: set[str] = set()
             for page in range(1, max_pages + 1):
-                unit = f"{category}-p{page:04d}"
-                listed = self.call(list_tuoitre_page, self.session, category, page) or []
+                # Tiền tố "t" để không trùng tên với các file của bản cũ (phân trang sai, toàn 0 bản ghi).
+                unit = f"{category}-t{page:04d}"
+                listed = self.call(list_tuoitre_page, self.session, category, zone, page) or []
+                ids = {item.url for item, _ in listed}
+                if ids and ids == previous:
+                    self.log(f"{self.site} {category}: trang {page} giống trang trước, dừng chuyên mục")
+                    break
+                previous = ids
                 days = [day for _, day in listed]
                 older = sum(day < since for day in days)
+                newest = max(days).isoformat() if days else "-"
+                if all(day > until for day in days) and days:
+                    self.log(f"{self.site} {unit} (bài cũ nhất {min(days)}): mới hơn --until, bỏ qua")
+                    continue
                 if not self.done(unit):
                     wanted = [item for item, day in listed if since <= day <= until]
                     writer = Writer(self.folder, unit)
@@ -251,10 +277,9 @@ class Crawler:
                         writer.abort()
                         raise
                     writer.commit()
-                    newest = max(days).isoformat() if days else "-"
-                    self.log(f"{self.site} {unit} (bài mới nhất {newest}): {writer.count} bản ghi")
-                # Đa số bài trên trang đã cũ hơn `since` (vài bài "đọc nhiều" ở cột bên không tính):
-                # sang chuyên mục sau.
+                    oldest = min(days).isoformat() if days else "-"
+                    self.log(f"{self.site} {unit} ({oldest} → {newest}): {writer.count} bản ghi")
+                # Đa số bài trên trang đã cũ hơn `since`: sang chuyên mục sau.
                 if not days or older >= 0.8 * len(days):
                     break
 

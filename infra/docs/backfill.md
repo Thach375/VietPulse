@@ -43,13 +43,14 @@ Luôn chạy từ thư mục gốc repo. Ví dụ lấy 30 ngày gần nhất:
 python -m crawlers.backfill crawl --site vnexpress --since 2026-11-13 --until 2026-12-12 --out backfill
 ```
 
-- VnExpress đi từng ngày, mới nhất trước; Tuổi Trẻ đi từng trang chuyên mục cho tới khi gặp bài cũ hơn `--since`.
+- VnExpress đi từng ngày, mới nhất trước. Tuổi Trẻ đi từng trang danh sách của mỗi chuyên mục (`/timeline/{mã chuyên mục}/trang-N.htm`), mới nhất trước, tới khi gặp bài cũ hơn `--since`. Nếu một trang trả về giống hệt trang trước thì công cụ dừng chuyên mục đó, không quét tiếp vô ích.
+- Bản trước ngày 12/12/2026 phân trang Tuổi Trẻ sai: trang nào cũng là trang đầu, nên in ra hàng trăm dòng `0 bản ghi`. Cần lấy code mới (`git pull`) trước khi chạy lại. Các file cũ dạng `thoi-su-p0001.jsonl` không cần xóa: file mới đặt tên `thoi-su-t0001.jsonl` nên không đè lên nhau, và vài bài cũ đã thu được vẫn dùng được.
 - Đang chạy có thể **dừng bất cứ lúc nào** (Ctrl+C, tắt máy, rớt mạng). Chạy lại đúng lệnh cũ, công cụ bỏ qua phần đã xong và làm tiếp. Phần đang dở nằm trong file `.part` và sẽ được làm lại.
 - Mỗi request tới cùng một host cách nhau ít nhất 3 giây. Không hạ `--interval` dưới 3.
 - Gặp `DỪNG: ... HTTP 403/429` nghĩa là trang đang chặn: để vài giờ rồi chạy lại, không đổi IP hay User-Agent.
 - Xem đã thu được bao nhiêu: `python -m crawlers.backfill stats --out backfill`.
 
-Ước lượng, chưa đo trên cả đợt: một ngày VnExpress có khoảng 110–150 bài, mất khoảng 10–25 phút tùy số bình luận; 30 ngày khoảng 6–12 giờ. Tuổi Trẻ tương tự.
+Đã đo ngày 12/12/2026: VnExpress ngày 10–11/12 cho 1.741 bản ghi (243 bài, 1.498 bình luận) trong 13 phút, tức khoảng 6–7 phút mỗi ngày; 30 ngày khoảng 3–4 giờ. Tuổi Trẻ: TT_SPEED
 
 ## Gửi file cho Thái
 

@@ -110,3 +110,59 @@ def test_cli_refuses_voz_and_fast_intervals(tmp_path):
                 str(tmp_path),
             ]
         )
+
+
+class FakeSession:
+    def __init__(self, pages):
+        self.pages, self.urls = pages, []
+
+    def get(self, url):
+        self.urls.append(url)
+        response = requests.Response()
+        response.status_code = 200
+        response._content = self.pages[url].encode()
+        response.encoding = "utf-8"
+        return response
+
+
+def tt_link(day, n):
+    return f'<a href="/bai-{n}-100{day:%y%m%d}101010{n:03d}.htm">x</a>'
+
+
+def test_tuoitre_lists_by_timeline_url_using_zone_id():
+    session = FakeSession(
+        {
+            "https://tuoitre.vn/thoi-su.htm": '<input type="hidden" id="hdZoneId" value="3" />',
+            "https://tuoitre.vn/timeline/3/trang-2.htm": tt_link(date(2026, 12, 3), 1)
+            + tt_link(date(2026, 12, 2), 2)
+            + '<a href="/video.htm">v</a>',
+        }
+    )
+    zone = backfill.tuoitre_zone(session, "thoi-su")
+    listed = backfill.list_tuoitre_page(session, "thoi-su", zone, 2)
+    assert zone == "3"
+    assert sorted(day for _, day in listed) == [date(2026, 12, 2), date(2026, 12, 3)]
+    assert session.urls[-1] == "https://tuoitre.vn/timeline/3/trang-2.htm"
+
+
+class TuoitreCrawler(backfill.Crawler):
+    """Mọi trang danh sách trả cùng một kết quả, như khi phân trang không chạy."""
+
+    def __init__(self, out):
+        super().__init__("tuoitre", out, 3.0, comments=False, log=lambda *_: None)
+        self.pages = 0
+
+    def call(self, function, *args):
+        if function is backfill.tuoitre_zone:
+            return "3"
+        if function is backfill.list_tuoitre_page:
+            self.pages += 1
+            listed = backfill.Listed(f"https://tuoitre.vn/a-{args[1]}.htm", args[1])
+            return [(listed, date(2026, 12, 12))]
+        return None
+
+
+def test_tuoitre_stops_category_when_a_page_repeats(tmp_path):
+    crawler = TuoitreCrawler(tmp_path)
+    crawler.crawl_tuoitre(date(2026, 12, 1), date(2026, 12, 12), max_pages=400)
+    assert crawler.pages == 2 * len(backfill.CATEGORIES)
