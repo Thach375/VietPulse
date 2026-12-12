@@ -70,14 +70,18 @@ Theo app-runbook mục 3–4:
    ```
 
    Kết quả cộng dồn vào `docs/evidence/batch-perf.jsonl`. Chụp thêm tab SQL của Spark UI nếu kịp.
-4. Kiểm tra dashboard có đủ trang chủ đề, khoảng cách, đồ thị thực thể; chụp màn hình.
+4. Kiểm tra dashboard đã có số ở trang chủ đề và trang khoảng cách, rồi chụp lại toàn bộ:
+
+   ```bash
+   ~/.venvs/vietpulse/bin/python infra/scripts/capture_screens.py docs/evidence
+   ```
 
 ## 16/12 00:00 → 17/12 01:30: chạy real-time 24 giờ
 
 Ngày dữ liệu theo giờ Việt Nam, nên chạy trọn ngày 16/12 rồi để batch 01:00 sáng 17/12 xử lý đúng ngày đó.
 
 1. Bật cụm trước 23:00 ngày 15/12, kiểm tra như trên; crawler và lịch batch đang bật.
-2. Trong ngày chỉ theo dõi, không deploy gì mới. Chụp Grafana vài lần (sáng, trưa, tối).
+2. Trong ngày chỉ theo dõi, không deploy gì mới. Chụp Grafana vài lần (sáng, trưa, tối), mỗi lần một thư mục riêng cho khỏi ghi đè, ví dụ `~/.venvs/vietpulse/bin/python infra/scripts/capture_screens.py docs/evidence/24h-sang grafana --grafana-range now-6h` (rồi `24h-trua`, `24h-toi`).
 3. **Trước 01:00 ngày 17/12**, chụp số real-time của ngày 16/12:
 
    ```bash

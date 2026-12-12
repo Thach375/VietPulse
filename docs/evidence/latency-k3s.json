@@ -1,0 +1,104 @@
+{
+  "measured_at": "2026-12-12T14:49:48+00:00",
+  "unit": "seconds",
+  "environment": "k3s 4 node qua ZeroTier; driver speed-sentiment trên node 3, executor trên node 4",
+  "note": "đo hai đợt (7 + 13 mẫu) vì đợt đầu bị dừng do giới hạn thời gian của lệnh; mẫu 13-17 trùng lúc đẩy 1.741 bản ghi backfill vào Kafka",
+  "search": {
+    "samples": 20,
+    "missing": 0,
+    "min": 36.63,
+    "p50": 60.53,
+    "p95": 97.3,
+    "max": 114.47
+  },
+  "timeline": {
+    "samples": 20,
+    "missing": 0,
+    "min": 65.98,
+    "p50": 90.36,
+    "p95": 132.96,
+    "max": 135.37
+  },
+  "samples": [
+    {
+      "search": 66.77,
+      "timeline": 97.78
+    },
+    {
+      "search": 60.46,
+      "timeline": 90.16
+    },
+    {
+      "search": 49.77,
+      "timeline": 76.09
+    },
+    {
+      "search": 50.83,
+      "timeline": 78.49
+    },
+    {
+      "search": 36.63,
+      "timeline": 65.98
+    },
+    {
+      "search": 66.65,
+      "timeline": 94.55
+    },
+    {
+      "search": 57.14,
+      "timeline": 80.42
+    },
+    {
+      "search": 51.85,
+      "timeline": 79.75
+    },
+    {
+      "search": 60.59,
+      "timeline": 91.75
+    },
+    {
+      "search": 51.09,
+      "timeline": 84.41
+    },
+    {
+      "search": 51.3,
+      "timeline": 89.58
+    },
+    {
+      "search": 54.98,
+      "timeline": 86.43
+    },
+    {
+      "search": 90.77,
+      "timeline": 105.66
+    },
+    {
+      "search": 84.92,
+      "timeline": 132.96
+    },
+    {
+      "search": 97.3,
+      "timeline": 117.07
+    },
+    {
+      "search": 114.47,
+      "timeline": 96.43
+    },
+    {
+      "search": 73.53,
+      "timeline": 135.37
+    },
+    {
+      "search": 66.17,
+      "timeline": 108.21
+    },
+    {
+      "search": 57.86,
+      "timeline": 75.77
+    },
+    {
+      "search": 70.25,
+      "timeline": 90.57
+    }
+  ]
+}

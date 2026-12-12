@@ -73,6 +73,8 @@ sudo k3s kubectl -n processing delete pod -l vietpulse.io/application=speed-sent
 sudo k3s kubectl -n messaging get pods   # rồi xóa một broker Kafka
 ```
 
+Chỉ xóa broker khi cả 4 node `Ready` và cả 3 pod broker `1/1`. Mỗi broker cũng là một controller KRaft. Nếu một node đã mất mạng mà vẫn xóa thêm một broker thì quorum chỉ còn 1/3 và Kafka dừng hẳn. Broker vừa bị xóa có thể kẹt ở CrashLoopBackOff với lỗi `Cannot transition to Follower ... matches the local node.id` (ngày 12/12/2026). Khi node kia có mạng trở lại và quorum đã bầu được leader, xóa pod broker đang crash thêm một lần.
+
 ## 4. Đo độ trễ từ Kafka tới dashboard
 
 ```bash

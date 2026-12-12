@@ -377,6 +377,11 @@ Tuần chạy nước rút, chỉ Thái và Đạt làm. Hợp đồng giữa ba
 | M4.7 · Đối chiếu yêu cầu Spark | Thái | Đang làm | 12/12: bản nháp ở docs/m4.7-spark-requirements.md; cần Thái so với guideline gốc |
 | M3.5 · Backfill lịch sử | Thái, Đạt | Đang làm | 12/12: `crawlers/backfill.py` (VnExpress theo ngày, Tuổi Trẻ theo trang chuyên mục), chạy trên Windows; hướng dẫn ở infra/docs/backfill.md |
 | M5.2, M5.3 · Đo hiệu năng, đối soát | Thái | Đang làm | 12/12: có `infra/scripts/run-batch-stage.sh` và `python3 -m api.reconcile`; chạy theo infra/docs/final-week.md |
+| Task 7 · API, dashboard, Prometheus, Grafana trên cụm | Thái | Đang làm | 12/12: API và dashboard chạy; kube-prometheus-stack đã cài, Prometheus thấy 3 broker và job Spark; bật lịch `news-articles`, `news-comments`; ảnh ở docs/evidence/grafana-k3s.png, dashboard-k3s-*.png (trang chủ đề và khoảng cách chụp lại sau khi chạy batch) |
+| M5.7 · Phát lại tình huống biên trên cụm | Thái | Đang làm | 12/12: `"ok": true`, docs/evidence/replay-k3s.json |
+| M5.1 · Kiểm thử chịu lỗi | Thái | Đang làm | 12/12: 2 lượt `"ok": true`; lượt 1 gặp máy Đạt mất mạng thật, Kafka mất quorum khoảng 10 phút rồi tự hồi phục; lượt 2 xóa driver và broker lúc đang gửi, hồi phục sau khoảng 29 giây. docs/evidence/fault-k3s.md |
+| Đo độ trễ trên cụm | Thái | Đang làm | 12/12: 20 mẫu, p50 tìm kiếm 61 giây, timeline 90 giây (Compose: 34 và 66 giây), docs/evidence/latency-k3s.json |
+| M3.5 · Mẫu backfill trên cụm | Thái | Đang làm | 12/12: 1.741 bản ghi VnExpress ngày 10–11/12 đã vào `raw.backfill` và xuống HDFS |
 | Đổi phạm vi | Thái | Xong | 12/12: chỉ Thái và Đạt làm kỹ thuật; Thắng làm báo cáo và slide trước 18/12 (đầu vào ở docs/report-inputs.md); bỏ M4.8; VOZ chặn bot bằng Cloudflare nên crawler VOZ tạm dừng, không vượt chặn |
 
 **Câu hỏi cho tuần tới**

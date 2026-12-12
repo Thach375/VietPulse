@@ -1,0 +1,26 @@
+{
+  "run": "1212134222",
+  "ok": true,
+  "expected": {
+    "documents": {
+      "burst": 2000,
+      "duplicate": 20,
+      "late": 25,
+      "hard_text": 12
+    },
+    "dlq": {
+      "invalid": 8
+    }
+  },
+  "actual": {
+    "documents": {
+      "burst": 2000,
+      "duplicate": 20,
+      "late": 25,
+      "hard_text": 12
+    },
+    "dlq": {
+      "invalid": 8
+    }
+  }
+}
