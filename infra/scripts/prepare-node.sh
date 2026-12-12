@@ -57,6 +57,7 @@ main() {
     fi
     sudo -u "$user" touch "$home/.ssh/authorized_keys"
     chmod 600 "$home/.ssh/authorized_keys"
+    # shellcheck disable=SC1003 # '$a\' là lệnh sed "thêm xuống dòng cuối", không phải thoát dấu nháy
     sed -i '$a\' "$home/.ssh/authorized_keys"  # bảo đảm dòng cũ kết thúc bằng xuống dòng
     grep -qxF "$key" "$home/.ssh/authorized_keys" || printf '%s\n' "$key" >> "$home/.ssh/authorized_keys"
 
@@ -66,7 +67,20 @@ main() {
     visudo -cqf /etc/sudoers.d/zz-vietpulse || { rm -f /etc/sudoers.d/zz-vietpulse; fail 'Không cấu hình được sudo'; }
 
     command -v zerotier-cli >/dev/null || curl -fsSL https://install.zerotier.com | bash
-    systemctl enable --now zerotier-one
+    # Không cho ZeroTier dùng giao diện mạng của k3s (10.42.x): nếu không, ZeroTier quảng bá
+    # đường đi qua cni0/flannel.1, các node mất kết nối tới server và rơi về NotReady.
+    install -d -m 700 /var/lib/zerotier-one
+    python3 - /var/lib/zerotier-one/local.conf <<'PY'
+import json, os, sys
+path = sys.argv[1]
+conf = json.load(open(path)) if os.path.exists(path) and os.path.getsize(path) else {}
+blacklist = conf.setdefault("settings", {}).setdefault("interfacePrefixBlacklist", [])
+blacklist += [p for p in ("cni", "flannel", "veth", "cali", "docker") if p not in blacklist]
+with open(path, "w") as f:
+    json.dump(conf, f)
+PY
+    systemctl enable zerotier-one
+    systemctl restart zerotier-one
     for _ in {1..20}; do zerotier-cli info >/dev/null 2>&1 && break; sleep 1; done
     zerotier-cli join "$network"
     printf '%s\n' "$network" > /etc/vietpulse-network

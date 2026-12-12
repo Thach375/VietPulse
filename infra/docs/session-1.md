@@ -160,5 +160,8 @@ Các máy tắt được như bình thường, dữ liệu vẫn còn. Lần sau
 | `get: command not found` | cửa sổ mới chưa có lệnh tắt; chạy lại `cd ~/VietPulse` và dòng `get() {…}` ở bước 1 |
 | `Unexpected hostname` | điền nhầm IP giữa các node trong `infra/.env` |
 | Pod `Pending` hoặc `Evicted` | `kubectl describe pod TÊN -n NAMESPACE`; hay gặp nhất là hết RAM hoặc hết ổ đĩa |
+| Node vừa join đã `NotReady`, log `k3s-agent` báo `dial tcp …:6443: connect: connection timed out`, `sudo zerotier-cli peers` hiện đường đi `10.42.x.x/9993` | ZeroTier đang đi qua giao diện mạng của k3s. Máy đó chạy lại lệnh chuẩn bị bản mới (tự thêm `interfacePrefixBlacklist` vào `/var/lib/zerotier-one/local.conf`), cần làm trên mọi máy đã cài k3s |
+| Kéo image báo `TLS handshake timeout` trong khi `curl` tới cùng địa chỉ vẫn chạy | Lỗi MTU, hay gặp ở máy ảo VirtualBox. Thử `ping -c2 -M do -s 1472 1.1.1.1`: nếu rơi gói thì `sudo nmcli connection modify "TÊN_KẾT_NỐI" 802-3-ethernet.mtu 1450`, `sudo ip link set CARD_MẠNG mtu 1450` và `echo net.ipv4.tcp_mtu_probing=1 \| sudo tee /etc/sysctl.d/90-vietpulse-mtu.conf && sudo sysctl --system` |
+| Join đứng lâu ở `Downloading binary` | Mạng máy đó tải GitHub quá chậm. Dừng lệnh, **dừng lại hỏi**: cách đã dùng là chép `/usr/local/bin/k3s` từ node 1 sang (so `sha256sum`) rồi cài bằng `INSTALL_K3S_SKIP_DOWNLOAD=true`; join dở để lại `/etc/rancher/k3s` thì phải xem kỹ trước khi xóa |
 
 Gửi lỗi đi hỏi thì chép cả lệnh và 20 dòng cuối. Không gửi nội dung `K3S_TOKEN`, `~/.kube/config` hay `~/.ssh/vietpulse`.

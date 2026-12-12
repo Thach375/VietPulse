@@ -176,7 +176,12 @@ for app in raw-ingest speed-sentiment; do
     done
     for role in driver executor; do
         selector="vietpulse.io/application=$app,vietpulse.io/spark-role=$role"
-        k -n processing wait --for=create pod -l "$selector" --timeout=300s >&2
+        # Poll explicitly: `wait --for=create -l` may fail at once when no pod matches yet.
+        created_deadline=$((SECONDS + 300))
+        until [[ -n $(k -n processing get pod -l "$selector" -o name) ]]; do
+            ((SECONDS < created_deadline)) || fail "$app $role pod was not created"
+            sleep 5
+        done
         k -n processing wait --for=condition=Ready pod -l "$selector" --timeout=300s >&2
     done
 done

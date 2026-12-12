@@ -308,7 +308,7 @@ Trạng thái mỗi việc là một trong ba giá trị: **Chưa bắt đầu**
 
 | # | Việc | Phụ trách | Trạng thái |
 | --- | --- | --- | --- |
-| M2.1 | Cụm k3s đã cài Strimzi, Spark Operator, ECK | Thạch | Chưa bắt đầu |
+| M2.1 | Cụm k3s đã cài Strimzi, Spark Operator, ECK | Thạch | Đang làm |
 | M2.2 | Crawler RSS một trang báo gửi vào Kafka | Thắng | Đang làm |
 | M2.3 | speed-sentiment bản đầu (sentiment tạm bằng luật) ghi vào Elasticsearch | Quang | Đang làm |
 | M2.4 | 1 dashboard Kibana hiển thị kết quả real-time | Quang | Đang làm |
@@ -318,7 +318,7 @@ Trạng thái mỗi việc là một trong ba giá trị: **Chưa bắt đầu**
 
 | # | Việc | Phụ trách | Trạng thái |
 | --- | --- | --- | --- |
-| M3.1 | HDFS và Hive Metastore chạy trên k3s | Đạt | Chưa bắt đầu |
+| M3.1 | HDFS và Hive Metastore chạy trên k3s | Đạt | Xong |
 | M3.2 | raw-ingest ghi xuống HDFS | Quang | Đang làm |
 | M3.3 | batch-clean và batch-publish chạy hằng đêm | Đạt | Chưa bắt đầu |
 | M3.4 | MongoDB chạy trên k3s; API gộp batch view và real-time view theo mốc T | Thái | Đang làm |
@@ -367,12 +367,16 @@ Tuần chạy nước rút, chỉ Thái và Đạt làm. Hợp đồng giữa ba
 | M4.2 · PhoBERT ở speed layer | Thái | Đang làm | chạy trên Compose: 24 tài liệu/giây mỗi luồng; phần batch do Đạt làm |
 | M4.6 · Dashboard Streamlit | Thái | Đang làm | 4 trang; chờ số batch thật |
 | M5.7 · Phát lại tình huống biên | Thái | Đang làm | chạy đúng trên Compose: 2.145 bản ghi, không mất, không trùng |
+| M2.1 · Cụm k3s 4 node qua ZeroTier | Thái | Đang làm | 11/12: k3s, Kafka (Strimzi, 3 broker), MongoDB, Elasticsearch, Kibana chạy, `verify-cluster`/`verify-kafka`/`verify-serving` PASS; Spark Operator đã chạy, còn chạy lại `helm upgrade` cho release sạch. Sửa `verify-serving.sh` (ECK dùng OnDelete, ES cần thử lại sau restart) |
+| M3.1 · HDFS và Hive Metastore trên k3s | Thái | Xong | 11/12: `verify-storage` PASS, 2 bản sao HDFS, Hive Metastore tạo/đọc catalog được |
+| Task 6 · Ingestion và processing trên cụm | Thái | Đang làm | image đã publish ở e18b33d; image Spark 1 GB tải từ GHCR rất chậm ở VN nên tải sẵn về node 4 để chép sang các node; chưa apply release |
 
 **Câu hỏi cho tuần tới**
 
 - [x] Dữ liệu replay của demo cũng chảy xuống /raw qua raw-ingest; đánh dấu và loại khỏi master dataset bằng cách nào? → M5.7: record_id bắt đầu bằng `replay:`, batch-clean bỏ đi
 - [x] Bản trên k3s dùng đúng phiên bản như docker-compose chưa? → M2.1: Spark cùng 4.0.4; các dịch vụ khác trên cụm mới hơn, xem infra/versions.yaml
 - [ ] Mục tiêu vài triệu bản ghi cần backfill bao nhiêu bài cũ và bắt đầu từ khi nào? → M3.5 (Đạt)
+- [ ] Kiểm tra batch của Task 6 (`verify-processing.sh --check-pipelines`) cần dữ liệu raw của ít nhất một ngày UTC đã qua; dùng backfill hay để crawler chạy qua một ngày trên cụm? → M3.5 (Đạt)
 - [ ] Dùng mô hình cảm xúc nào trong hai ứng viên của Đạt? → M4.2 (Thái)
 
 ### Tuần 1 · 12/10–18/10/2026
