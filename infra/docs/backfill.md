@@ -50,7 +50,7 @@ python -m crawlers.backfill crawl --site vnexpress --since 2026-11-13 --until 20
 - Gặp `DỪNG: ... HTTP 403/429` nghĩa là trang đang chặn: để vài giờ rồi chạy lại, không đổi IP hay User-Agent.
 - Xem đã thu được bao nhiêu: `python -m crawlers.backfill stats --out backfill`.
 
-Đã đo ngày 12/12/2026: VnExpress ngày 10–11/12 cho 1.741 bản ghi (243 bài, 1.498 bình luận) trong 13 phút, tức khoảng 6–7 phút mỗi ngày; 30 ngày khoảng 3–4 giờ. Tuổi Trẻ: TT_SPEED
+Đã đo ngày 12/12/2026: VnExpress ngày 10–11/12 cho 1.741 bản ghi (243 bài, 1.498 bình luận) trong 13 phút, tức khoảng 6–7 phút mỗi ngày; 30 ngày khoảng 3–4 giờ. Tuổi Trẻ: đo sơ bộ cùng ngày, khoảng 6–7 giây mỗi bài kể cả bình luận, một ngày khoảng 150 bài, tức khoảng 15–20 phút mỗi ngày; 30 ngày khoảng 8–10 giờ, chạy được qua vài buổi nhờ chạy tiếp được sau khi dừng.
 
 ## Gửi file cho Thái
 
