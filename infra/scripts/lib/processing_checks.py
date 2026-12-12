@@ -85,7 +85,12 @@ def validate_snapshot(objects, spark_version="4.0.4", operator_version="2.5.2"):
             for expr in term.get("matchExpressions", [])
             if expr.get("operator") == "In" and expr.get("values") == ["true"]
         }
-        if roles != {f"vietpulse.io/{expected_role}", "vietpulse.io/data"} or executor.get("instances") != 1:
+        # Streaming keeps one executor; batch may use two to score PhoBERT in parallel.
+        allowed = (1,) if streaming else (1, 2)
+        if (
+            roles != {f"vietpulse.io/{expected_role}", "vietpulse.io/data"}
+            or executor.get("instances") not in allowed
+        ):
             raise ValueError(f"Invalid executor placement/count for {name}")
         memory = (
             spec["driver"].get("memory"),
@@ -93,7 +98,7 @@ def validate_snapshot(objects, spark_version="4.0.4", operator_version="2.5.2"):
             executor.get("memory"),
             executor.get("memoryOverhead"),
         )
-        if memory != MEMORY.get(name, ("1024m", "384m", "4096m", "1024m")):
+        if memory != MEMORY.get(name, ("1024m", "384m", "3072m", "2048m")):
             raise ValueError(f"Resource budget drifted for {name}")
         if streaming:
             if (

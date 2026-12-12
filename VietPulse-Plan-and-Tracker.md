@@ -1,6 +1,6 @@
 # VietPulse: Plan and Tracker
 
-> Cập nhật lần cuối: 18/10/2026 · Trưởng nhóm: Thái · Thành viên: Thái, Thạch, Thắng, Quang, Đạt
+> Cập nhật lần cuối: 12/12/2026 · Trưởng nhóm: Thái · Thành viên: Thái, Thạch, Thắng, Quang, Đạt · Từ 12/12 chỉ Thái và Đạt làm kỹ thuật, Thắng làm báo cáo và slide (xem tuần 9)
 
 Tài liệu này gồm hai phần: kế hoạch (thiết kế và lịch 10 tuần) và phần theo dõi tiến độ hằng tuần ở cuối file.
 
@@ -178,7 +178,7 @@ Toàn bộ hệ thống chạy trên k3s, chia thành 6 namespace. Hai cấu hì
 | serving | MongoDB, Elasticsearch, Kibana, API FastAPI, Streamlit | MongoDB Community Operator, ECK operator, Deployment |
 | monitoring | Prometheus, Grafana, Alertmanager, Loki | kube-prometheus-stack, Helm chart Loki |
 
-- **Image:** 3 image (crawler, spark, api) được build bằng GitHub Actions và đẩy lên GHCR. Spark image cài sẵn jar Kafka, GraphFrames, Elasticsearch, MongoDB Spark Connector cùng thư viện Python.
+- **Image:** 3 image (crawler, spark, api) được build bằng GitHub Actions và đẩy lên GHCR. Spark image cài sẵn jar Kafka, Hive client, mô hình PhoBERT ONNX, thư mục reference và thư viện Python; batch ghi MongoDB và Elasticsearch bằng thư viện Python, không dùng connector (12/12).
 - **Cấu hình:** thư mục `k8s/base` cùng hai overlay single-node và multi-node.
 - **Bí mật:** mật khẩu MongoDB và Elasticsearch (và API key YouTube nếu làm phần tùy chọn) để trong Secret, không commit lên GitHub.
 - **Truy cập:** Kibana, Grafana, API và Streamlit mở qua Traefik, là ingress có sẵn trong k3s. HDFS và MongoDB chỉ mở trong cụm.
@@ -242,7 +242,7 @@ Buổi demo có 3 phần. Phần 1 chạy dữ liệu thật để chứng minh 
 | Sai schema | thiếu trường bắt buộc, sai kiểu, JSON hỏng | bản ghi bị tách vào dlq.raw, job không dừng |
 | Văn bản khó | emoji, teencode, không dấu, rất dài, rỗng, lẫn tiếng Anh | được chuẩn hóa rồi chấm điểm bằng PhoBERT ONNX qua UDF; văn bản rỗng không làm job lỗi |
 
-**Phần 3 · Batch layer (kết quả đã chạy trước).** Batch chạy GraphFrames, LDA và PhoBERT đầy đủ nên quá tốn tài nguyên để chạy trực tiếp. Mở bảng curated trên HDFS hoặc Streamlit với kết quả của đêm trước để so sánh khoảng cách giữa báo chí và dư luận.
+**Phần 3 · Batch layer (kết quả đã chạy trước).** Batch chạy PageRank đồ thị thực thể, LDA và PhoBERT đầy đủ nên quá tốn tài nguyên để chạy trực tiếp. Mở bảng curated trên HDFS hoặc Streamlit với kết quả của đêm trước để so sánh khoảng cách giữa báo chí và dư luận.
 
 ## 8. Quyết định kiến trúc (ADR)
 
@@ -264,7 +264,7 @@ Thái là trưởng nhóm: review mọi PR trước khi merge, điều phối b�
 
 | Thành viên | Vai | Phụ trách | Nhóm Lessons Learned chính |
 | --- | --- | --- | --- |
-| Thái | Trưởng nhóm · NLP/ML | review mọi PR, điều phối báo cáo; PhoBERT ONNX, gắn tag/chủ đề/thực thể, MLlib (LDA, baseline), GraphFrames | Data Quality & Testing |
+| Thái | Trưởng nhóm · NLP/ML | review mọi PR, điều phối báo cáo; PhoBERT ONNX, gắn tag/chủ đề/thực thể, MLlib (LDA, baseline), đồ thị thực thể (PageRank) | Data Quality & Testing |
 | Thạch | Platform | k3s, operator, CI/CD image, Kustomize, monitoring | Scaling, Monitoring & Debugging, Security & Governance |
 | Thắng | Ingestion | 3 crawler (bài báo, bình luận báo, VOZ), envelope, Kafka topics, backfill, dlq; crawler YouTube nếu làm phần tùy chọn | Data Ingestion, System Integration |
 | Quang | Streaming và serving | raw-ingest, speed-sentiment, watermark, exactly-once, collection MongoDB, index Elasticsearch, API gộp, dashboard | Stream Processing, Fault Tolerance |
@@ -290,7 +290,7 @@ Chưa có ngày thuyết trình nên lịch tính theo tuần tương đối: tu
 
 ■ = giai đoạn đang chạy · ◆ = mốc, tính vào cuối tuần đó. Các giai đoạn gối lên nhau: hạ tầng k3s được dựng song song với việc viết code trên Compose, và mở rộng nguồn bắt đầu trước khi nhánh batch xong hẳn.
 
-Trạng thái mỗi việc là một trong ba giá trị: **Chưa bắt đầu**, **Đang làm**, **Xong**. Một việc chỉ chuyển sang **Xong** khi Thái đã review.
+Trạng thái mỗi việc là một trong ba giá trị: **Chưa bắt đầu**, **Đang làm**, **Xong** (riêng M4.8 ghi **Bỏ**). Một việc chỉ chuyển sang **Xong** khi Thái đã review.
 
 ### M1 · Cuối tuần 1 · Thiết kế chốt, môi trường dev chạy
 
@@ -320,35 +320,35 @@ Trạng thái mỗi việc là một trong ba giá trị: **Chưa bắt đầu**
 | --- | --- | --- | --- |
 | M3.1 | HDFS và Hive Metastore chạy trên k3s | Đạt | Xong |
 | M3.2 | raw-ingest ghi xuống HDFS | Quang | Đang làm |
-| M3.3 | batch-clean và batch-publish chạy hằng đêm | Đạt | Chưa bắt đầu |
+| M3.3 | batch-clean và batch-publish chạy hằng đêm | Đạt | Đang làm |
 | M3.4 | MongoDB chạy trên k3s; API gộp batch view và real-time view theo mốc T | Thái | Đang làm |
-| M3.5 | Backfill lịch sử bắt đầu chạy | Thắng | Chưa bắt đầu |
+| M3.5 | Backfill lịch sử bắt đầu chạy | Thái (VnExpress), Đạt (Tuổi Trẻ) | Đang làm |
 | M3.6 | Grafana có dashboard cơ bản cho Spark và Kafka | Thạch | Đang làm |
 
 ### M4 · Cuối tuần 8 · Đóng băng tính năng
 
 | # | Việc | Phụ trách | Trạng thái |
 | --- | --- | --- | --- |
-| M4.1 | Đủ 3 nguồn bắt buộc: thêm bình luận báo và VOZ | Thắng | Đang làm |
+| M4.1 | Đủ 3 nguồn bắt buộc: thêm bình luận báo và VOZ | Thái | Đang làm |
 | M4.2 | PhoBERT thật (ONNX) ở cả speed layer và batch layer | Thái | Đang làm |
-| M4.3 | Gắn tag, chủ đề, thực thể; reference-refresh chạy hằng tuần | Thái | Chưa bắt đầu |
-| M4.4 | batch-analytics: join, chỉ số ngày, khoảng cách báo chí và dư luận | Đạt | Chưa bắt đầu |
-| M4.5 | LDA và đồ thị thực thể bằng GraphFrames | Thái | Chưa bắt đầu |
+| M4.3 | Gắn tag, chủ đề, thực thể; reference-refresh chạy hằng tuần | Thái | Đang làm |
+| M4.4 | batch-analytics: join, chỉ số ngày, khoảng cách báo chí và dư luận | Đạt | Đang làm |
+| M4.5 | LDA và đồ thị thực thể (PageRank viết bằng DataFrame thay cho GraphFrames) | Thái | Đang làm |
 | M4.6 | Dashboard Kibana và Streamlit đầy đủ | Quang | Đang làm |
-| M4.7 | Rà đủ 6 nhóm yêu cầu Spark của guideline | Thái | Chưa bắt đầu |
-| M4.8 | (Tùy chọn) Crawler bình luận YouTube, chỉ làm khi M4.1–M4.7 đã xong | Thắng | Chưa bắt đầu |
+| M4.7 | Rà đủ 6 nhóm yêu cầu Spark của guideline | Thái | Đang làm |
+| M4.8 | (Tùy chọn) Crawler bình luận YouTube, chỉ làm khi M4.1–M4.7 đã xong | Thắng | Bỏ (12/12, thiếu người) |
 
 ### M5 · Cuối tuần 10 · Sẵn sàng thuyết trình
 
 | # | Việc | Phụ trách | Trạng thái |
 | --- | --- | --- | --- |
-| M5.1 | Kiểm thử chịu lỗi: kill pod, kiểm không mất bản ghi | Quang | Chưa bắt đầu |
-| M5.2 | Đo hiệu năng trước và sau tối ưu | Đạt | Chưa bắt đầu |
-| M5.3 | Đối soát batch view với real-time view | Thái | Chưa bắt đầu |
-| M5.4 | Báo cáo 4 phần, Lessons Learned theo đúng mẫu guideline | Cả nhóm, Thái tổng hợp | Chưa bắt đầu |
-| M5.5 | Slide và video demo dự phòng | Thạch | Chưa bắt đầu |
-| M5.6 | Tập demo 2 lần trên cụm thật | Cả nhóm | Chưa bắt đầu |
-| M5.7 | Script replay và file Parquet có edge case cho phần 2 của demo | Quang | Đang làm |
+| M5.1 | Kiểm thử chịu lỗi: kill pod, kiểm không mất bản ghi | Thái | Chưa bắt đầu |
+| M5.2 | Đo hiệu năng trước và sau tối ưu | Đạt | Đang làm |
+| M5.3 | Đối soát batch view với real-time view | Thái | Đang làm |
+| M5.4 | Báo cáo 4 phần, Lessons Learned theo đúng mẫu guideline | Thắng (hạn 18/12), Thái gửi số liệu | Chưa bắt đầu |
+| M5.5 | Slide và video demo dự phòng | Thắng (slide, hạn 18/12), Thái (video) | Chưa bắt đầu |
+| M5.6 | Tập demo 2 lần trên cụm thật | Thái, Đạt | Chưa bắt đầu |
+| M5.7 | Script replay và file Parquet có edge case cho phần 2 của demo | Thái | Đang làm |
 
 ## 11. Theo dõi hằng tuần
 
@@ -369,15 +369,24 @@ Tuần chạy nước rút, chỉ Thái và Đạt làm. Hợp đồng giữa ba
 | M5.7 · Phát lại tình huống biên | Thái | Đang làm | chạy đúng trên Compose: 2.145 bản ghi, không mất, không trùng |
 | M2.1 · Cụm k3s 4 node qua ZeroTier | Thái | Đang làm | 11/12: k3s, Kafka (Strimzi, 3 broker), MongoDB, Elasticsearch, Kibana chạy, `verify-cluster`/`verify-kafka`/`verify-serving` PASS; Spark Operator đã chạy, còn chạy lại `helm upgrade` cho release sạch. Sửa `verify-serving.sh` (ECK dùng OnDelete, ES cần thử lại sau restart) |
 | M3.1 · HDFS và Hive Metastore trên k3s | Thái | Xong | 11/12: `verify-storage` PASS, 2 bản sao HDFS, Hive Metastore tạo/đọc catalog được |
-| Task 6 · Ingestion và processing trên cụm | Thái | Đang làm | image đã publish ở e18b33d; image Spark 1 GB tải từ GHCR rất chậm ở VN nên tải sẵn về node 4 để chép sang các node; chưa apply release |
+| Task 6 · Ingestion và processing trên cụm | Thái | Đang làm | image đã publish ở e18b33d; image Spark 1 GB tải từ GHCR rất chậm ở VN nên tải sẵn về node 4 để chép sang các node; 12/12: đã apply release, raw-ingest và speed-sentiment RUNNING; `verify-processing` smoke và ingestion PASS, batch chờ dữ liệu một ngày đã qua (giờ VN) |
+| M3.3, M4.4 · batch viết lại theo hợp đồng | Thái (thay Đạt viết code) | Đang làm | 12/12: `jobs/batch.py` ghi ngày giờ VN, meta `_id: "T"`, đủ các collection API đọc; test cục bộ đầu-cuối PASS; chờ chạy trên cụm |
+| M4.2 · PhoBERT ở batch layer | Thái | Đang làm | 12/12: batch dùng mô hình trong image Spark, văn bản dài cắt tối đa 3 đoạn rồi lấy trung bình, có cache điểm theo nội dung |
+| M4.3 · Chủ đề và thực thể | Thái | Đang làm | 12/12: `reference/topics.csv` (27 chủ đề), `reference/entities.csv` (khoảng 70 thực thể), so khớp nguyên từ; bình luận thừa hưởng chủ đề của bài |
+| M4.5 · LDA, đồ thị thực thể | Thái | Đang làm | 12/12: LDA online k=20 của MLlib; PageRank có trọng số trên cửa sổ 7 ngày viết bằng DataFrame thay cho GraphFrames (không thêm gói ngoài vào image Spark) |
+| M4.7 · Đối chiếu yêu cầu Spark | Thái | Đang làm | 12/12: bản nháp ở docs/m4.7-spark-requirements.md; cần Thái so với guideline gốc |
+| M3.5 · Backfill lịch sử | Thái, Đạt | Đang làm | 12/12: `crawlers/backfill.py` (VnExpress theo ngày, Tuổi Trẻ theo trang chuyên mục), chạy trên Windows; hướng dẫn ở infra/docs/backfill.md |
+| M5.2, M5.3 · Đo hiệu năng, đối soát | Thái | Đang làm | 12/12: có `infra/scripts/run-batch-stage.sh` và `python3 -m api.reconcile`; chạy theo infra/docs/final-week.md |
+| Đổi phạm vi | Thái | Xong | 12/12: chỉ Thái và Đạt làm kỹ thuật; Thắng làm báo cáo và slide trước 18/12 (đầu vào ở docs/report-inputs.md); bỏ M4.8; VOZ chặn bot bằng Cloudflare nên crawler VOZ tạm dừng, không vượt chặn |
 
 **Câu hỏi cho tuần tới**
 
 - [x] Dữ liệu replay của demo cũng chảy xuống /raw qua raw-ingest; đánh dấu và loại khỏi master dataset bằng cách nào? → M5.7: record_id bắt đầu bằng `replay:`, batch-clean bỏ đi
 - [x] Bản trên k3s dùng đúng phiên bản như docker-compose chưa? → M2.1: Spark cùng 4.0.4; các dịch vụ khác trên cụm mới hơn, xem infra/versions.yaml
-- [ ] Mục tiêu vài triệu bản ghi cần backfill bao nhiêu bài cũ và bắt đầu từ khi nào? → M3.5 (Đạt)
-- [ ] Kiểm tra batch của Task 6 (`verify-processing.sh --check-pipelines`) cần dữ liệu raw của ít nhất một ngày UTC đã qua; dùng backfill hay để crawler chạy qua một ngày trên cụm? → M3.5 (Đạt)
-- [ ] Dùng mô hình cảm xúc nào trong hai ứng viên của Đạt? → M4.2 (Thái)
+- [ ] Mục tiêu vài triệu bản ghi cần backfill bao nhiêu bài cũ và bắt đầu từ khi nào? → M3.5 (Thái, Đạt): crawl từ 12/12; con số thật ghi sau đêm 15/12, khó đạt vài triệu với giãn cách 3 giây
+- [x] Kiểm tra batch của Task 6 (`verify-processing.sh --check-pipelines`) cần dữ liệu raw của ít nhất một ngày đã qua; dùng backfill hay để crawler chạy qua một ngày trên cụm? → M3.5: đẩy một ngày backfill nhỏ vào `raw.backfill` (infra/scripts/push-backfill.sh), xem infra/docs/final-week.md
+- [x] Dùng mô hình cảm xúc nào trong hai ứng viên của Đạt? → M4.2: dùng mô hình ONNX đã đóng trong image Spark cho cả hai lớp
+- [ ] VOZ trả về thử thách Cloudflare (HTTP 403) cho crawler từ 12/12; báo cáo trình bày thế nào về nguồn thứ 3? → M4.1 (Thái)
 
 ### Tuần 1 · 12/10–18/10/2026
 

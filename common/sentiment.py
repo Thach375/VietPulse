@@ -72,6 +72,53 @@ def from_probabilities(probabilities: dict[str, float]) -> dict:
     }
 
 
+def chunk_words(text: str, words: int = 180, max_chunks: int = 3) -> list[str]:
+    """Cắt văn bản dài thành các đoạn khoảng `words` từ (xấp xỉ 256 token PhoBERT), tối đa `max_chunks` đoạn.
+
+    Giới hạn số đoạn để một bài báo rất dài không chiếm hết thời gian chấm của batch.
+    """
+    tokens = text.split()
+    return [" ".join(tokens[start : start + words]) for start in range(0, len(tokens), words)][:max_chunks]
+
+
+def score_document(
+    text: str | None, model_dir: str = "", long_text: bool = False, max_chunks: int = 3
+) -> dict:
+    """Điểm chuẩn của batch layer: label, score, p_pos, p_neu, p_neg, model (contracts mục 2).
+
+    Bài báo (`long_text`) được cắt đoạn, chấm từng đoạn rồi lấy trung bình xác suất. Không có model thì
+    chấm bằng luật và quy điểm luật về xác suất giả để cùng cột với PhoBERT.
+    """
+    normalized = normalize_text(text)
+    if not normalized:
+        model = BATCH_MODEL if model_dir else RULES_MODEL
+        return {"label": "neutral", "score": 0.0, "p_pos": 0.0, "p_neu": 1.0, "p_neg": 0.0, "model": model}
+    if not model_dir:
+        rules = score_text(normalized)
+        score = rules["score"]
+        return {
+            "label": rules["label"],
+            "score": score,
+            "p_pos": max(score, 0.0),
+            "p_neu": 1.0 - abs(score),
+            "p_neg": max(-score, 0.0),
+            "model": RULES_MODEL,
+        }
+    model = load_model(model_dir)
+    parts = chunk_words(normalized, max_chunks=max_chunks) if long_text else [normalized]
+    totals = dict.fromkeys(LABELS, 0.0)
+    for part in parts:
+        for label, value in model.probabilities(part).items():
+            totals[label] += value / len(parts)
+    return {
+        **from_probabilities(totals),
+        "p_pos": totals["positive"],
+        "p_neu": totals["neutral"],
+        "p_neg": totals["negative"],
+        "model": BATCH_MODEL,
+    }
+
+
 @lru_cache(maxsize=4096)
 def score_text(text: str | None, model_dir: str = "") -> dict:
     """Trả về label, score, model. Văn bản rỗng luôn là neutral, 0. Không sửa dict trả về (có cache)."""

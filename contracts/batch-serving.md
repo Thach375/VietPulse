@@ -6,6 +6,26 @@ File này quy định dữ liệu đi từ `/raw` qua `/clean`, `/curated`, rồ
 
 Envelope trong Kafka vẫn theo `contracts/envelope.schema.json` và `common/envelope.py`, không đổi.
 
+## 0. Điều chỉnh ngày 12/12/2026 (đội còn Thái và Đạt)
+
+Code trong `jobs/batch.py` theo file này, trừ các điểm sau. Mục nào dưới đây khác phần sau thì mục này đúng.
+
+| Mục | Bản 06/12 | Bản đang chạy | Lý do |
+| --- | --- | --- | --- |
+| 4 | Ba bảng clean | Thêm `VP_DATA_ROOT/clean/documents` (mọi nguồn, có cột điểm) là nguồn chính của analytics và publish. Ba bảng `clean_articles`, `clean_comments`, `clean_forum_posts` vẫn ghi bằng `saveAsTable`, hai bảng đầu bucket 16 theo `article_key` | Một bảng chung đơn giản cho các bước sau; bảng bucket dùng cho join bình luận với bài báo |
+| 4 | Chấm lại mọi lần | Điểm lưu đệm ở `VP_DATA_ROOT/scores`, khóa là `sha256(document_id, văn bản chấm, model)` | PhoBERT chậm; lần chạy sau chỉ chấm tài liệu mới hoặc đã sửa |
+| 2 | Bài báo chia đoạn 256 token | Đoạn khoảng 180 từ, tối đa 3 đoạn mỗi bài | Giới hạn thời gian chấm của bài rất dài |
+| 4 | "Đọc partition ingest_date mới" | Đọc toàn bộ `/raw` mỗi lần, ghi đè mọi ngày trước T | Đúng với bản ghi đến muộn, không cần nhớ lần chạy trước |
+| 5 | CSV chép lên `VP_DATA_ROOT/reference/` | CSV đóng vào image tại `/opt/vietpulse/reference` (tham số `--reference-dir`) | Bớt một bước thao tác trên cụm |
+| 5 | Broadcast join alias | Regex biên dịch sẵn trong UDF | Văn bản bài báo dài; tách n-gram rồi join tốn hơn nhiều |
+| 6 | `curated_entity_graph` bằng GraphFrames | Cạnh tính bằng Spark SQL; PageRank viết bằng join DataFrame, cùng công thức GraphFrames (reset 0,15, tổng hạng bằng số đỉnh), lặp 15 vòng | Chưa xác minh được GraphFrames chạy với Spark 4.0.4; không thêm phụ thuộc lúc gần hạn |
+| 6 | `curated_entity_rank` | Thêm `entity_type` (broadcast join với `entities.csv`) và `rank_in_day` (hạng trong ngày, window function) | Hữu ích cho dashboard; trường thêm không làm hỏng API |
+| 6 | LDA trên từ | LDA trên âm tiết và cặp âm tiết, bỏ từ dừng, vocab 5.000, huấn luyện trên tối đa 50.000 tài liệu | Không có bước tách từ tiếng Việt trong batch |
+| 6 | `curated_doc_scores` | Thêm cột `lda_key` | Để đếm `dim = lda` |
+| 7 | `batch_daily` trong transaction cùng mọi view | Chỉ `batch_daily`, dọn `rt_window` và `meta.T` nằm trong transaction; các view chỉ có ở batch ghi theo `_id` trước đó rồi xóa bản cũ của ngày được tính lại | Transaction MongoDB có giới hạn thời gian; các view này không gộp theo T |
+| 7 | `meta`: T, run_id, finished_at | Như cũ, `_id = "T"` | |
+| Nguồn | VOZ là nguồn bắt buộc | VOZ chặn bot bằng Cloudflare từ 12/12/2026; crawler `voz` để tạm dừng, backfill không có VOZ. `n_voz`, `voz_score` có thể bằng 0/null | Không vượt cơ chế chặn bot |
+
 ## 1. Quy ước chung
 
 | Mục | Quy ước |

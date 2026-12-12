@@ -34,6 +34,7 @@ WORKDIR /opt/vietpulse
 COPY pyproject.toml ./
 COPY common/ common/
 COPY jobs/ jobs/
+COPY reference/ reference/
 COPY crawlers/ crawlers/
 COPY infra/scripts/processing_control.py infra/scripts/processing_control.py
 COPY docker/spark-k3s/check_runtime.py docker/spark-k3s/check_runtime.py

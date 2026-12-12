@@ -108,7 +108,7 @@ items:
     spec: &batch
       <<: *stream
       mainApplicationFile: local:///opt/vietpulse/jobs/batch.py
-      arguments: [clean, --register-catalog]
+      arguments: [clean, --register-catalog, --sentiment-model-dir, /opt/vietpulse-models/sentiment, --reference-dir, /opt/vietpulse/reference]
       restartPolicy: {type: Never}
       sparkConf:
         <<: *sparkConf
@@ -121,10 +121,14 @@ items:
         nodeSelector: {vietpulse.io/batch: "true"}
         memory: 1024m
         memoryOverhead: 384m
+      # PhoBERT ONNX runs in Python workers (memory overhead); 2 executors x 2 cores score in parallel.
       executor:
         <<: *streamExecutor
-        memory: 4096m
-        memoryOverhead: 1024m
+        instances: 2
+        cores: 2
+        coreLimit: "2"
+        memory: 3072m
+        memoryOverhead: 2048m
         affinity:
           nodeAffinity:
             requiredDuringSchedulingIgnoredDuringExecution:
@@ -134,12 +138,12 @@ items:
   - apiVersion: sparkoperator.k8s.io/v1beta2
     kind: SparkApplication
     metadata: {name: batch-analytics}
-    spec: {<<: *batch, arguments: [analytics, --register-catalog]}
+    spec: {<<: *batch, arguments: [analytics, --register-catalog, --sentiment-model-dir, /opt/vietpulse-models/sentiment, --reference-dir, /opt/vietpulse/reference]}
   - apiVersion: sparkoperator.k8s.io/v1beta2
     kind: SparkApplication
     metadata: {name: batch-publish}
-    spec: {<<: *batch, arguments: [publish, --register-catalog]}
+    spec: {<<: *batch, arguments: [publish, --register-catalog, --sentiment-model-dir, /opt/vietpulse-models/sentiment, --reference-dir, /opt/vietpulse/reference]}
   - apiVersion: sparkoperator.k8s.io/v1beta2
     kind: SparkApplication
     metadata: {name: reference-refresh}
-    spec: {<<: *batch, arguments: [reference-refresh, --register-catalog]}
+    spec: {<<: *batch, arguments: [reference-refresh, --register-catalog, --sentiment-model-dir, /opt/vietpulse-models/sentiment, --reference-dir, /opt/vietpulse/reference]}

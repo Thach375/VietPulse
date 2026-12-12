@@ -92,7 +92,8 @@ driver=$(k -n processing get "sparkapplication/$app" -o jsonpath='{.status.drive
 [[ -n $driver ]] || fail 'Completed Spark application has no driver pod reference'
 driver_node=$(k -n processing get "pod/$driver" -o jsonpath='{.spec.nodeName}')
 [[ $driver_node == vp-node-3 ]] || fail "SparkPi driver ran on $driver_node rather than Node 3"
-k -n processing logs "pod/$driver" | grep -q 'Pi is roughly' || fail 'SparkPi output missing from driver logs'
+# grep without -q reads the whole stream; -q exits early and kubectl's SIGPIPE fails the pipeline under pipefail.
+k -n processing logs "pod/$driver" | grep 'Pi is roughly' >/dev/null || fail 'SparkPi output missing from driver logs'
 k -n processing delete "sparkapplication/$app" --wait=true --timeout=90s >/dev/null
 printf 'PASS: Spark Operator completed SparkPi with driver on Node 3 and executor selector for Node 4.\n'
 REMOTE
@@ -211,7 +212,7 @@ PY
 deadline=$((SECONDS + 960))
 until [[ $(k -n processing get job "$job" -o jsonpath='{.status.succeeded}') == 1 ]]; do
     failed=$(k -n processing get job "$job" -o jsonpath='{.status.failed}')
-    [[ ${failed:-0} == 0 ]] || fail "Batch check failed; inspect job/$job and its Spark children. Completed UTC-date raw data is required"
+    [[ ${failed:-0} == 0 ]] || fail "Batch check failed; inspect job/$job and its Spark children. raw data from a completed Vietnam-time date is required"
     ((SECONDS < deadline)) || fail "Batch check timed out; inspect job/$job and the heavy-run lock"
     sleep 5
 done

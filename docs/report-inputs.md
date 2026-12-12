@@ -1,0 +1,40 @@
+# Đầu vào cho báo cáo và slide
+
+Dành cho Thắng (viết báo cáo 4 phần và slide, hạn trước 18/12/2026). File này chỉ ra nội dung nằm ở đâu và khi nào có số liệu thật.
+
+## Viết được ngay (không cần số liệu)
+
+| Nội dung | Nguồn trong repo |
+| --- | --- |
+| Bài toán, mục tiêu, phạm vi | `VietPulse-Plan-and-Tracker.md` mục 1 |
+| Kiến trúc Lambda, sơ đồ | mục 2 của bảng kế hoạch |
+| Nguồn dữ liệu, cách crawl lịch sự, bình luận đến muộn | `docs/m1.5-nguon-du-lieu.md`, `infra/docs/backfill.md` |
+| Hợp đồng dữ liệu, các bảng, MongoDB, Elasticsearch | `contracts/batch-serving.md` (đọc mục 0 trước: các điều chỉnh ngày 12/12) |
+| Speed layer: watermark, khử trùng, DLQ | bảng kế hoạch mục 4, `docs/m2.3-speed-sentiment.md` |
+| Batch layer: PhoBERT, chủ đề, thực thể, LDA, khoảng cách báo chí và dư luận, PageRank | `contracts/batch-serving.md` mục 0, 6; `jobs/batch.py` (docstring đầu file) |
+| Triển khai: k3s 4 node qua ZeroTier, Strimzi, HDFS/Hive, MongoDB, ECK, Spark Operator | `infra/docs/session-1.md`, `infra/docs/processing-runbook.md` |
+| Các quyết định kiến trúc (ADR) | bảng kế hoạch mục 8 |
+| Đối chiếu yêu cầu Spark của guideline | `docs/m4.7-spark-requirements.md` |
+| Sự cố đã gặp, cho Lessons Learned | bảng "Khi có lỗi" trong `infra/docs/session-1.md`; VOZ chặn bot; GHCR chậm ở Việt Nam |
+
+## Số liệu sẽ có (Thái gửi)
+
+| Bằng chứng | File | Dự kiến |
+| --- | --- | --- |
+| Số đo trên Compose (PhoBERT, replay, độ trễ) | `docs/evidence/README.md` | đã có |
+| Ảnh Grafana, dashboard trên cụm | `docs/evidence/*.png` | tối 13/12 |
+| Replay tình huống biên trên cụm | `docs/evidence/replay-k3s.json` | tối 14/12 |
+| Kiểm thử chịu lỗi (kill pod, broker) | `docs/evidence/fault-k3s.md` | tối 14/12 |
+| Độ trễ Kafka → API trên cụm | `docs/evidence/latency-k3s.json` | tối 14/12 |
+| Khối lượng dữ liệu (số bản ghi theo nguồn, số ngày) | `python -m crawlers.backfill stats`, `batch_runs` | tối 15/12 |
+| Hiệu năng trước và sau tối ưu | `docs/evidence/batch-perf.jsonl` | tối 15/12 |
+| Chạy real-time 24 giờ, đối chiếu batch và real-time | `docs/evidence/reconcile-2026-12-16.json`, ảnh Grafana | trưa 17/12 |
+
+Nếu đêm nào trễ, số liệu lùi một ngày; để sẵn chỗ trống trong báo cáo và slide.
+
+## Điểm cần nói thẳng trong báo cáo
+
+- Nhóm đổi nhân sự giữa chừng, phạm vi đã được cắt: bỏ YouTube, thay GraphFrames bằng PageRank tự viết, backfill chỉ VnExpress và Tuổi Trẻ.
+- VOZ chặn bot bằng Cloudflare từ 12/12/2026; nhóm không vượt chặn, nên "dư luận" chủ yếu là bình luận báo.
+- Khối lượng dữ liệu thấp hơn mục tiêu "vài triệu bản ghi" do giới hạn tốc độ crawl lịch sự; ghi con số thật.
+- Cụm chạy trên máy cá nhân qua ZeroTier và chỉ bật buổi tối.

@@ -22,6 +22,8 @@ DOCS_MAPPING = {
             for name in ("title", "summary", "body", "content", "thread_title", "normalized_text")
         },
         "url": {"type": "keyword", "index": False},
+        # batch-publish ghi thêm (contracts mục 8); speed layer để trống.
+        **{name: {"type": "keyword"} for name in ("topics", "entities")},
         "schema_version": {"type": "long"},
         "payload_json": {"type": "text", "index": False},
         "sentiment": {

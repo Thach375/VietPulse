@@ -1,0 +1,127 @@
+entity_key,entity_name,entity_type,alias
+ha_noi,Hà Nội,place,hà nội
+ha_noi,Hà Nội,place,thủ đô hà nội
+tp_hcm,TP.HCM,place,tp.hcm
+tp_hcm,TP.HCM,place,tp hcm
+tp_hcm,TP.HCM,place,tphcm
+tp_hcm,TP.HCM,place,tp. hcm
+tp_hcm,TP.HCM,place,sài gòn
+tp_hcm,TP.HCM,place,thành phố hồ chí minh
+tp_hcm,TP.HCM,place,tp. hồ chí minh
+tp_hcm,TP.HCM,place,tp hồ chí minh
+da_nang,Đà Nẵng,place,đà nẵng
+hai_phong,Hải Phòng,place,hải phòng
+can_tho,Cần Thơ,place,cần thơ
+hue,Huế,place,thành phố huế
+hue,Huế,place,tp huế
+hue,Huế,place,cố đô huế
+quang_ninh,Quảng Ninh,place,quảng ninh
+quang_ninh,Quảng Ninh,place,hạ long
+nghe_an,Nghệ An,place,nghệ an
+thanh_hoa,Thanh Hóa,place,thanh hóa
+khanh_hoa,Khánh Hòa,place,khánh hòa
+khanh_hoa,Khánh Hòa,place,nha trang
+lam_dong,Lâm Đồng,place,lâm đồng
+lam_dong,Lâm Đồng,place,đà lạt
+dong_nai,Đồng Nai,place,đồng nai
+binh_duong,Bình Dương,place,bình dương
+phu_quoc,Phú Quốc,place,phú quốc
+my,Mỹ,place,hoa kỳ
+my,Mỹ,place,nước mỹ
+my,Mỹ,place,phía mỹ
+my,Mỹ,place,tổng thống mỹ
+my,Mỹ,place,chính quyền mỹ
+my,Mỹ,place,quân đội mỹ
+my,Mỹ,place,người mỹ
+my,Mỹ,place,washington
+trung_quoc,Trung Quốc,place,trung quốc
+trung_quoc,Trung Quốc,place,bắc kinh
+nga,Nga,place,nước nga
+nga,Nga,place,phía nga
+nga,Nga,place,tổng thống nga
+nga,Nga,place,quân đội nga
+nga,Nga,place,moscow
+nga,Nga,place,điện kremlin
+ukraine,Ukraine,place,ukraine
+ukraine,Ukraine,place,kiev
+ukraine,Ukraine,place,kyiv
+nhat_ban,Nhật Bản,place,nhật bản
+nhat_ban,Nhật Bản,place,tokyo
+han_quoc,Hàn Quốc,place,hàn quốc
+han_quoc,Hàn Quốc,place,seoul
+thai_lan,Thái Lan,place,thái lan
+thai_lan,Thái Lan,place,bangkok
+campuchia,Campuchia,place,campuchia
+campuchia,Campuchia,place,phnom penh
+singapore,Singapore,place,singapore
+an_do,Ấn Độ,place,ấn độ
+israel,Israel,place,israel
+iran,Iran,place,iran
+iran,Iran,place,tehran
+chau_au,Liên minh châu Âu,org,liên minh châu âu
+chau_au,Liên minh châu Âu,org,eu
+asean,ASEAN,org,asean
+lien_hop_quoc,Liên Hợp Quốc,org,liên hợp quốc
+lien_hop_quoc,Liên Hợp Quốc,org,lhq
+quoc_hoi,Quốc hội,org,quốc hội
+chinh_phu,Chính phủ,org,chính phủ việt nam
+chinh_phu,Chính phủ,org,thủ tướng chính phủ
+bo_cong_an,Bộ Công an,org,bộ công an
+bo_y_te,Bộ Y tế,org,bộ y tế
+bo_gd_dt,Bộ GD&ĐT,org,bộ giáo dục và đào tạo
+bo_gd_dt,Bộ GD&ĐT,org,bộ gd&đt
+bo_gd_dt,Bộ GD&ĐT,org,bộ gd-đt
+bo_tai_chinh,Bộ Tài chính,org,bộ tài chính
+bo_quoc_phong,Bộ Quốc phòng,org,bộ quốc phòng
+bo_cong_thuong,Bộ Công Thương,org,bộ công thương
+bo_xay_dung,Bộ Xây dựng,org,bộ xây dựng
+bo_ngoai_giao,Bộ Ngoại giao,org,bộ ngoại giao
+nhnn,Ngân hàng Nhà nước,org,ngân hàng nhà nước
+nhnn,Ngân hàng Nhà nước,org,nhnn
+toa_an,Tòa án nhân dân,org,tòa án nhân dân
+toa_an,Tòa án nhân dân,org,tand
+toa_an,Tòa án nhân dân,org,hội đồng xét xử
+vien_kiem_sat,Viện kiểm sát,org,viện kiểm sát
+vien_kiem_sat,Viện kiểm sát,org,vksnd
+evn,EVN,org,evn
+evn,EVN,org,tập đoàn điện lực việt nam
+vinfast,VinFast,org,vinfast
+vingroup,Vingroup,org,vingroup
+vietnam_airlines,Vietnam Airlines,org,vietnam airlines
+vietjet,Vietjet,org,vietjet
+vietjet,Vietjet,org,vietjet air
+petrolimex,Petrolimex,org,petrolimex
+viettel,Viettel,org,viettel
+fpt,FPT,org,fpt
+sjc,SJC,org,sjc
+vff,VFF,org,vff
+vff,VFF,org,liên đoàn bóng đá việt nam
+tuyen_viet_nam,Đội tuyển Việt Nam,org,tuyển việt nam
+tuyen_viet_nam,Đội tuyển Việt Nam,org,đội tuyển việt nam
+tuyen_viet_nam,Đội tuyển Việt Nam,org,đt việt nam
+apple,Apple,org,apple
+google,Google,org,google
+meta,Meta,org,meta
+meta,Meta,org,facebook
+tiktok,TikTok,org,tiktok
+openai,OpenAI,org,openai
+openai,OpenAI,org,chatgpt
+to_lam,Tô Lâm,person,tô lâm
+trump,Donald Trump,person,trump
+trump,Donald Trump,person,donald trump
+putin,Vladimir Putin,person,putin
+putin,Vladimir Putin,person,vladimir putin
+zelensky,Volodymyr Zelensky,person,zelensky
+zelensky,Volodymyr Zelensky,person,zelenskiy
+tap_can_binh,Tập Cận Bình,person,tập cận bình
+elon_musk,Elon Musk,person,elon musk
+elon_musk,Elon Musk,person,musk
+kim_sang_sik,Kim Sang-sik,person,kim sang-sik
+kim_sang_sik,Kim Sang-sik,person,hlv kim sang-sik
+xuan_son,Nguyễn Xuân Son,person,xuân son
+xuan_son,Nguyễn Xuân Son,person,nguyễn xuân son
+quang_hai,Nguyễn Quang Hải,person,quang hải
+quang_hai,Nguyễn Quang Hải,person,nguyễn quang hải
+messi,Lionel Messi,person,messi
+ronaldo,Cristiano Ronaldo,person,ronaldo
+ronaldo,Cristiano Ronaldo,person,cristiano ronaldo

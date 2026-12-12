@@ -15,7 +15,7 @@ import signal
 import ssl
 import time
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
@@ -76,7 +76,9 @@ def stop_application(api, name):
 def run(api, mode="batch", through_date=None, holder=None):
     run_id = uuid.uuid4().hex[:16]
     holder = holder or os.environ.get("POD_UID", run_id)
-    through_date = through_date or (datetime.now(UTC).date() - timedelta(days=1)).isoformat()
+    # Data days are Vietnam-time dates (contracts/batch-serving.md); at 01:00 the previous day is complete.
+    vietnam = timezone(timedelta(hours=7))
+    through_date = through_date or (datetime.now(vietnam).date() - timedelta(days=1)).isoformat()
     stages = (
         ("batch-clean", "batch-analytics", "batch-publish") if mode == "batch" else ("reference-refresh",)
     )

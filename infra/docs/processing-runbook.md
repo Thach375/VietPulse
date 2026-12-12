@@ -13,11 +13,11 @@ The application image packages the Kafka connector and isolated Hive 4.0.1
 client jars. MongoDB/Elasticsearch writes use Python clients; the Elasticsearch
 client verifies the mounted ECK certificate and rejects plaintext credentials.
 
-| Application | Driver | One executor | Driver heap + overhead | Executor heap + overhead |
+| Application | Driver | Executors | Driver heap + overhead | Executor heap + overhead |
 | --- | --- | --- | --- | --- |
-| raw-ingest | Node 3 | Node 3 or 4 | 768 + 256Mi | 1024 + 512Mi |
-| speed-sentiment | Node 3 | Node 3 or 4 | 1024 + 384Mi | 1536 + 1536Mi |
-| Each batch/reference stage | Node 2 | Node 2 or 4 | 1024 + 384Mi | 4096 + 1024Mi |
+| raw-ingest | Node 3 | 1 on Node 3 or 4 | 768 + 256Mi | 1024 + 512Mi |
+| speed-sentiment | Node 3 | 1 on Node 3 or 4 | 1024 + 384Mi | 1536 + 1536Mi |
+| Each batch/reference stage | Node 2 | 2 × 2 cores on Node 2 or 4 | 1024 + 384Mi | 3072 + 2048Mi |
 
 The operator/controller jobs select Node 1. Three crawlers select Node 3,
 each with a 384Mi memory limit, and share one 2Gi local-path state claim.
@@ -29,9 +29,16 @@ deduplication and stable serving IDs handle that at-least-once boundary.
 `raw-ingest` preserves valid and malformed values plus Kafka coordinates in
 Parquet under `/vietpulse/raw`, partitioned by topic and Kafka ingestion date.
 The demo batch reads all retained raw records, accepts valid `raw.backfill`,
-chooses the latest source/record ID, and rebuilds complete UTC-date partitions.
-This includes late arrivals without assuming that only yesterday changed.
-Clean and daily sentiment tables are registered in the Task 4 Hive catalog.
+drops replay IDs, chooses the latest source/record ID, and rebuilds every
+Vietnam-time date partition before T. This includes late arrivals without
+assuming that only yesterday changed. PhoBERT scores (`phobert-v1`) are cached
+in `/vietpulse/scores` by document ID, scored text and model, so a rerun only
+scores new or edited documents. `batch-analytics` tags topics/entities from the
+`reference/` CSVs baked into the image, runs MLlib LDA, the press/public gap
+(pivot), entity co-occurrence and a DataFrame PageRank. All clean and curated
+tables are registered in the Task 4 Hive catalog; `clean_articles` and
+`clean_comments` are bucketed by `article_key` so their join does not shuffle.
+See `contracts/batch-serving.md` for table and collection shapes.
 
 Speed documents are upserted into `vp-docs`; invalid records go to Kafka
 `dlq.raw` and the `vp-dlq` index alias. Sentiment comes from the PhoBERT ONNX
@@ -57,12 +64,15 @@ across application restarts. Stateful schema changes require a checkpoint
 migration; Compose checkpoints from Spark 3.5 are not Kubernetes checkpoints.
 
 `batch-clean → batch-analytics → batch-publish` runs sequentially at 01:00
-Asia/Ho_Chi_Minh. Data days and the exclusive boundary `T` use UTC. The demo
-publish transaction supports up to 100,000 daily cells. After Elasticsearch
-succeeds, one MongoDB transaction replaces `batch_daily`, removes obsolete
-`rt_window` cells and writes `meta/{_id: "batch", T, run_id, published_at}`.
-A failed transaction leaves those collections and T unchanged. Task 7 readers
-must combine daily values before T with real-time windows at/after T.
+Asia/Ho_Chi_Minh. Data days are Vietnam-time dates; the exclusive boundary `T`
+is 00:00 Vietnam time after `--through-date` (stored in UTC). Publish first
+rewrites `vp-docs` with the canonical batch documents, then upserts the
+batch-only views (`batch_topic_daily`, `batch_gap_daily`, `batch_lda_topics`,
+`batch_entity_graph`, `batch_entity_rank`) and removes stale rows of the
+recomputed dates. Finally one MongoDB transaction writes `batch_daily`,
+removes `rt_window` cells covered by T and writes `meta/{_id: "T", T, run_id,
+finished_at}`. A failed transaction leaves those collections and T unchanged.
+Each stage records `batch_runs/{run_id|stage}` with counts or the error.
 
 ## Build images
 
@@ -191,7 +201,7 @@ Kafka offset. It then checks operator and application image/version, actual
 streaming pod placement/readiness, resources and separate HDFS paths. It starts
 one real clean/analytics/publish chain with a 15-minute demo deadline and checks
 the completed sequence and batch-driver placement. Supply valid historical raw
-data from completed UTC dates before this batch check; an empty dataset is a
+data from completed Vietnam-time dates (backfill or one crawled day) before this batch check; an empty dataset is a
 failed gate. A failed probe Job is retained for diagnosis. Completed batch
 applications are retained for one day. `--dry-run` and `--env-file FILE` follow
 the existing inventory/SSH convention and never contact hosts in dry-run mode.
@@ -204,9 +214,28 @@ After the gates pass, enable the crawlers and daily batch schedule:
 ```bash
 sudo k3s kubectl -n ingestion patch cronjob news-articles --type=merge -p '{"spec":{"suspend":false}}'
 sudo k3s kubectl -n ingestion patch cronjob news-comments --type=merge -p '{"spec":{"suspend":false}}'
-sudo k3s kubectl -n ingestion patch cronjob voz --type=merge -p '{"spec":{"suspend":false}}'
 sudo k3s kubectl -n processing patch cronjob vietpulse-batch --type=merge -p '{"spec":{"suspend":false}}'
 ```
+
+Leave the `voz` CronJob suspended: since 12/12/2026 VOZ answers this
+crawler with a Cloudflare challenge (HTTP 403, `cf-mitigated: challenge`), and
+the project does not bypass bot protection.
+
+## Historical backfill (`raw.backfill`)
+
+`crawlers/backfill.py` collects past VnExpress and Tuổi Trẻ articles with their
+comments into JSONL files on any machine (Windows or Linux, no cluster needed);
+see [backfill.md](backfill.md). Load the files while `raw-ingest` is RUNNING,
+because `raw.backfill` keeps data for only two days:
+
+```bash
+PYTHON=~/.venvs/vietpulse/bin/python bash infra/scripts/push-backfill.sh ~/backfill
+```
+
+The script streams `key<TAB>envelope` lines through `kubectl exec` into the
+broker's console producer (`acks=all`, idempotent) and prints how many records
+`raw.backfill` gained. `raw-ingest` writes them to HDFS within one trigger (10
+minutes); the next batch run includes them.
 
 Rendering/reapplying the release suspends schedules again for review. Re-enable
 them after verification. To roll back an image, render the previous immutable

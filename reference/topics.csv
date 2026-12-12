@@ -1,0 +1,212 @@
+topic_key,topic_name,alias
+giao_thong,Giao thông,giao thông
+giao_thong,Giao thông,tai nạn giao thông
+giao_thong,Giao thông,ùn tắc
+giao_thong,Giao thông,kẹt xe
+giao_thong,Giao thông,cao tốc
+giao_thong,Giao thông,vi phạm giao thông
+giao_thong,Giao thông,csgt
+giao_thong,Giao thông,cảnh sát giao thông
+giao_thong,Giao thông,đường sắt
+giao_thong,Giao thông,metro
+giao_thong,Giao thông,đường sắt tốc độ cao
+bat_dong_san,Bất động sản,bất động sản
+bat_dong_san,Bất động sản,nhà đất
+bat_dong_san,Bất động sản,chung cư
+bat_dong_san,Bất động sản,giá nhà
+bat_dong_san,Bất động sản,đất nền
+bat_dong_san,Bất động sản,nhà ở xã hội
+bat_dong_san,Bất động sản,dự án nhà ở
+bat_dong_san,Bất động sản,giá đất
+gia_vang,Giá vàng,giá vàng
+gia_vang,Giá vàng,vàng miếng
+gia_vang,Giá vàng,vàng nhẫn
+gia_vang,Giá vàng,vàng sjc
+chung_khoan,Chứng khoán,chứng khoán
+chung_khoan,Chứng khoán,vn-index
+chung_khoan,Chứng khoán,cổ phiếu
+chung_khoan,Chứng khoán,nhà đầu tư chứng khoán
+chung_khoan,Chứng khoán,thị trường chứng khoán
+ngan_hang,"Ngân hàng, tỷ giá, lãi suất",tỷ giá
+ngan_hang,"Ngân hàng, tỷ giá, lãi suất",lãi suất
+ngan_hang,"Ngân hàng, tỷ giá, lãi suất",tín dụng
+ngan_hang,"Ngân hàng, tỷ giá, lãi suất",ngân hàng thương mại
+ngan_hang,"Ngân hàng, tỷ giá, lãi suất",lãi suất huy động
+ngan_hang,"Ngân hàng, tỷ giá, lãi suất",lãi suất cho vay
+nang_luong,"Xăng dầu, điện",giá xăng
+nang_luong,"Xăng dầu, điện",xăng dầu
+nang_luong,"Xăng dầu, điện",giá điện
+nang_luong,"Xăng dầu, điện",thiếu điện
+nang_luong,"Xăng dầu, điện",điện hạt nhân
+nang_luong,"Xăng dầu, điện",năng lượng tái tạo
+kinh_te_vi_mo,Kinh tế vĩ mô,gdp
+kinh_te_vi_mo,Kinh tế vĩ mô,tăng trưởng kinh tế
+kinh_te_vi_mo,Kinh tế vĩ mô,lạm phát
+kinh_te_vi_mo,Kinh tế vĩ mô,xuất khẩu
+kinh_te_vi_mo,Kinh tế vĩ mô,nhập khẩu
+kinh_te_vi_mo,Kinh tế vĩ mô,đầu tư công
+kinh_te_vi_mo,Kinh tế vĩ mô,ngân sách nhà nước
+kinh_te_vi_mo,Kinh tế vĩ mô,fdi
+kinh_te_vi_mo,Kinh tế vĩ mô,thuế quan
+thue,Thuế,thuế thu nhập
+thue,Thuế,hóa đơn điện tử
+thue,Thuế,thuế giá trị gia tăng
+thue,Thuế,thuế vat
+thue,Thuế,hộ kinh doanh
+thue,Thuế,quyết toán thuế
+viec_lam,"Việc làm, tiền lương",việc làm
+viec_lam,"Việc làm, tiền lương",thất nghiệp
+viec_lam,"Việc làm, tiền lương",lương tối thiểu
+viec_lam,"Việc làm, tiền lương",tiền lương
+viec_lam,"Việc làm, tiền lương",người lao động
+viec_lam,"Việc làm, tiền lương",bảo hiểm xã hội
+viec_lam,"Việc làm, tiền lương",sa thải
+viec_lam,"Việc làm, tiền lương",cắt giảm lao động
+giao_duc,Giáo dục,giáo dục
+giao_duc,Giáo dục,học sinh
+giao_duc,Giáo dục,sinh viên
+giao_duc,Giáo dục,tuyển sinh
+giao_duc,Giáo dục,thi tốt nghiệp
+giao_duc,Giáo dục,đại học
+giao_duc,Giáo dục,học phí
+giao_duc,Giáo dục,giáo viên
+giao_duc,Giáo dục,sách giáo khoa
+giao_duc,Giáo dục,kỳ thi
+y_te,"Y tế, sức khỏe",y tế
+y_te,"Y tế, sức khỏe",bệnh viện
+y_te,"Y tế, sức khỏe",bác sĩ
+y_te,"Y tế, sức khỏe",dịch bệnh
+y_te,"Y tế, sức khỏe",sốt xuất huyết
+y_te,"Y tế, sức khỏe",vaccine
+y_te,"Y tế, sức khỏe",vắc xin
+y_te,"Y tế, sức khỏe",bảo hiểm y tế
+y_te,"Y tế, sức khỏe",cúm
+y_te,"Y tế, sức khỏe",ung thư
+an_toan_thuc_pham,An toàn thực phẩm,an toàn thực phẩm
+an_toan_thuc_pham,An toàn thực phẩm,ngộ độc thực phẩm
+an_toan_thuc_pham,An toàn thực phẩm,thực phẩm bẩn
+an_toan_thuc_pham,An toàn thực phẩm,thực phẩm chức năng
+an_toan_thuc_pham,An toàn thực phẩm,hàng giả
+an_toan_thuc_pham,An toàn thực phẩm,hàng nhái
+thoi_tiet,"Thời tiết, thiên tai",thời tiết
+thoi_tiet,"Thời tiết, thiên tai",mưa lớn
+thoi_tiet,"Thời tiết, thiên tai",cơn bão
+thoi_tiet,"Thời tiết, thiên tai",bão số
+thoi_tiet,"Thời tiết, thiên tai",áp thấp nhiệt đới
+thoi_tiet,"Thời tiết, thiên tai",lũ lụt
+thoi_tiet,"Thời tiết, thiên tai",ngập lụt
+thoi_tiet,"Thời tiết, thiên tai",sạt lở
+thoi_tiet,"Thời tiết, thiên tai",nắng nóng
+thoi_tiet,"Thời tiết, thiên tai",rét đậm
+thoi_tiet,"Thời tiết, thiên tai",không khí lạnh
+thoi_tiet,"Thời tiết, thiên tai",thiên tai
+moi_truong,Môi trường,ô nhiễm
+moi_truong,Môi trường,môi trường
+moi_truong,Môi trường,bụi mịn
+moi_truong,Môi trường,chất lượng không khí
+moi_truong,Môi trường,rác thải
+moi_truong,Môi trường,biến đổi khí hậu
+moi_truong,Môi trường,xả thải
+an_ninh_trat_tu,An ninh trật tự,lừa đảo
+an_ninh_trat_tu,An ninh trật tự,ma túy
+an_ninh_trat_tu,An ninh trật tự,trộm cắp
+an_ninh_trat_tu,An ninh trật tự,cướp giật
+an_ninh_trat_tu,An ninh trật tự,giết người
+an_ninh_trat_tu,An ninh trật tự,khởi tố
+an_ninh_trat_tu,An ninh trật tự,bắt giữ
+an_ninh_trat_tu,An ninh trật tự,tạm giam
+an_ninh_trat_tu,An ninh trật tự,truy nã
+an_ninh_trat_tu,An ninh trật tự,đánh bạc
+tham_nhung,"Tham nhũng, sai phạm",tham nhũng
+tham_nhung,"Tham nhũng, sai phạm",hối lộ
+tham_nhung,"Tham nhũng, sai phạm",nhận hối lộ
+tham_nhung,"Tham nhũng, sai phạm",tham ô
+tham_nhung,"Tham nhũng, sai phạm",lãng phí
+tham_nhung,"Tham nhũng, sai phạm",sai phạm
+tham_nhung,"Tham nhũng, sai phạm",lợi dụng chức vụ
+bong_da,Bóng đá,bóng đá
+bong_da,Bóng đá,đội tuyển
+bong_da,Bóng đá,v-league
+bong_da,Bóng đá,sea games
+bong_da,Bóng đá,aff cup
+bong_da,Bóng đá,world cup
+bong_da,Bóng đá,cầu thủ
+bong_da,Bóng đá,ngoại hạng anh
+bong_da,Bóng đá,champions league
+bong_da,Bóng đá,bàn thắng
+the_thao,Thể thao,thể thao
+the_thao,Thể thao,huy chương
+the_thao,Thể thao,olympic
+the_thao,Thể thao,vận động viên
+the_thao,Thể thao,huy chương vàng
+cong_nghe,Công nghệ,công nghệ
+cong_nghe,Công nghệ,trí tuệ nhân tạo
+cong_nghe,Công nghệ,chuyển đổi số
+cong_nghe,Công nghệ,an ninh mạng
+cong_nghe,Công nghệ,dữ liệu cá nhân
+cong_nghe,Công nghệ,smartphone
+cong_nghe,Công nghệ,iphone
+cong_nghe,Công nghệ,chatgpt
+cong_nghe,Công nghệ,chip bán dẫn
+cong_nghe,Công nghệ,bán dẫn
+o_to_xe_may,"Ô tô, xe máy",ô tô
+o_to_xe_may,"Ô tô, xe máy",xe máy
+o_to_xe_may,"Ô tô, xe máy",xe điện
+o_to_xe_may,"Ô tô, xe máy",xe máy điện
+o_to_xe_may,"Ô tô, xe máy",đăng kiểm
+o_to_xe_may,"Ô tô, xe máy",xe hơi
+chinh_tri,"Chính trị, bộ máy nhà nước",quốc hội
+chinh_tri,"Chính trị, bộ máy nhà nước",thủ tướng
+chinh_tri,"Chính trị, bộ máy nhà nước",bộ chính trị
+chinh_tri,"Chính trị, bộ máy nhà nước",đại hội đảng
+chinh_tri,"Chính trị, bộ máy nhà nước",sáp nhập tỉnh
+chinh_tri,"Chính trị, bộ máy nhà nước",tinh gọn bộ máy
+chinh_tri,"Chính trị, bộ máy nhà nước",bổ nhiệm
+chinh_tri,"Chính trị, bộ máy nhà nước",đại biểu quốc hội
+chinh_tri,"Chính trị, bộ máy nhà nước",nghị quyết
+quoc_phong,"Quốc phòng, biển đảo",quốc phòng
+quoc_phong,"Quốc phòng, biển đảo",quân đội
+quoc_phong,"Quốc phòng, biển đảo",quân sự
+quoc_phong,"Quốc phòng, biển đảo",biển đông
+quoc_phong,"Quốc phòng, biển đảo",hải quân
+quoc_phong,"Quốc phòng, biển đảo",chủ quyền biển đảo
+quoc_phong,"Quốc phòng, biển đảo",trường sa
+quoc_phong,"Quốc phòng, biển đảo",hoàng sa
+xung_dot_quoc_te,Xung đột quốc tế,chiến sự
+xung_dot_quoc_te,Xung đột quốc tế,xung đột
+xung_dot_quoc_te,Xung đột quốc tế,chiến tranh
+xung_dot_quoc_te,Xung đột quốc tế,lệnh ngừng bắn
+xung_dot_quoc_te,Xung đột quốc tế,không kích
+xung_dot_quoc_te,Xung đột quốc tế,tên lửa
+xung_dot_quoc_te,Xung đột quốc tế,gaza
+xung_dot_quoc_te,Xung đột quốc tế,trung đông
+ngoai_giao,Ngoại giao,ngoại giao
+ngoai_giao,Ngoại giao,hội nghị thượng đỉnh
+ngoai_giao,Ngoại giao,apec
+ngoai_giao,Ngoại giao,g20
+ngoai_giao,Ngoại giao,thăm chính thức
+ngoai_giao,Ngoại giao,đối tác chiến lược
+ngoai_giao,Ngoại giao,hiệp định thương mại
+du_lich,Du lịch,du lịch
+du_lich,Du lịch,du khách
+du_lich,Du lịch,khách du lịch
+du_lich,Du lịch,khách quốc tế
+du_lich,Du lịch,lễ hội
+du_lich,Du lịch,khách sạn
+du_lich,Du lịch,resort
+giai_tri,"Văn hóa, giải trí",ca sĩ
+giai_tri,"Văn hóa, giải trí",diễn viên
+giai_tri,"Văn hóa, giải trí",bộ phim
+giai_tri,"Văn hóa, giải trí",showbiz
+giai_tri,"Văn hóa, giải trí",hoa hậu
+giai_tri,"Văn hóa, giải trí",âm nhạc
+giai_tri,"Văn hóa, giải trí",concert
+giai_tri,"Văn hóa, giải trí",liveshow
+giai_tri,"Văn hóa, giải trí",nghệ sĩ
+mang_xa_hoi,Mạng xã hội,mạng xã hội
+mang_xa_hoi,Mạng xã hội,facebook
+mang_xa_hoi,Mạng xã hội,tiktok
+mang_xa_hoi,Mạng xã hội,livestream
+mang_xa_hoi,Mạng xã hội,youtube
+mang_xa_hoi,Mạng xã hội,người nổi tiếng
+mang_xa_hoi,Mạng xã hội,kol
