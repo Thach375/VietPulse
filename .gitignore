@@ -34,6 +34,8 @@ id_rsa*
 
 # Dữ liệu crawl và kết quả chạy local
 data/
+backfill/
+*-backfill.zip
 *.parquet
 spark-warehouse/
 metastore_db/

@@ -44,13 +44,16 @@ class PoliteSession:
     def get(self, url: str, **kwargs) -> requests.Response:
         if not self._allowed(url):
             raise PermissionError(f"robots.txt không cho phép: {url}")
-        # Tuổi Trẻ, Thanh Niên, Kenh14 thỉnh thoảng ngắt kết nối giữa chừng: chờ rồi thử lại vài lần.
+        # Tuổi Trẻ, Thanh Niên, Kenh14 hay ngắt kết nối/cắt chunk giữa chừng: chờ rồi thử lại vài lần.
         for backoff in (*self._retry_backoff, None):
             self._wait(urlsplit(url).netloc)
             try:
                 resp = self._http.get(url, timeout=self._timeout, **kwargs)
+                if resp.status_code in (500, 502, 503, 504) and backoff is not None:
+                    time.sleep(backoff)
+                    continue
                 break
-            except requests.ConnectionError:
+            except (requests.ConnectionError, requests.Timeout, requests.exceptions.ChunkedEncodingError):
                 if backoff is None:
                     raise
                 time.sleep(backoff)

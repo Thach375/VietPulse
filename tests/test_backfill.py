@@ -22,6 +22,9 @@ def envelope(number, day=5, ingest="2026-12-06T00:00:00Z", source="news_article"
 
 def test_tuoitre_id_carries_publish_date():
     assert backfill.tuoitre_day("100261212191459682") == date(2026, 12, 12)
+    assert backfill.tuoitre_day("20260615231558027") == date(2026, 6, 15)
+    assert backfill.tuoitre_day("2026061519361761") == date(2026, 6, 15)
+    assert backfill.tuoitre_day("202606151833127") == date(2026, 6, 15)
 
 
 def test_export_dedupes_validates_and_writes_tab_separated_lines(tmp_path):
@@ -166,3 +169,30 @@ def test_tuoitre_stops_category_when_a_page_repeats(tmp_path):
     crawler = TuoitreCrawler(tmp_path)
     crawler.crawl_tuoitre(date(2026, 12, 1), date(2026, 12, 12), max_pages=400)
     assert crawler.pages == 2 * len(backfill.CATEGORIES)
+
+
+def test_tuoitre_sitemap_filters_dates_and_extracts_urls():
+    sitemap_url = "https://tuoitre.vn/StaticSitemaps/sitemaps-2026-6-16-20.xml"
+    xml = """<?xml version="1.0" encoding="utf-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://tuoitre.vn/bai-cu-20260616215941746.htm</loc>
+    <lastmod>2026-06-16T22:00+07:00</lastmod>
+  </url>
+  <url>
+    <loc>https://tuoitre.vn/bai-ngan-202606151833127.htm</loc>
+    <lastmod>2026-06-15T18:40+07:00</lastmod>
+  </url>
+  <url>
+    <loc>https://tuoitre.vn/bai-moi-100260617233847364.htm</loc>
+    <lastmod>2026-06-17T23:40+07:00</lastmod>
+  </url>
+</urlset>"""
+    session = FakeSession({sitemap_url: xml})
+    items = backfill.list_tuoitre_sitemap_items(
+        session,
+        sitemap_url,
+        date(2026, 6, 16),
+        date(2026, 6, 16),
+    )
+    assert [item.url for item in items] == ["https://tuoitre.vn/bai-cu-20260616215941746.htm"]

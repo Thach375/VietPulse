@@ -203,6 +203,19 @@ def test_parse_tuoitre_comments_flattens_replies_and_converts_vn_time():
     assert reply["payload"]["parent_id"] == "a"
 
 
+def test_parse_tuoitre_comments_skips_null_entries():
+    items = [
+        None,
+        {
+            "id": "a",
+            "created_date": "2026-10-16T11:05:23",
+            "child_comments": [None, {}],
+        },
+    ]
+    [comment] = parse_tuoitre_comments(items, "100261016093123076")
+    assert comment["record_id"] == "tuoitre:a"
+
+
 FORUM_HTML = """
 <div class="structItemContainer-group structItemContainer-group--sticky">
   <div class="structItem structItem--thread"><div class="structItem-title">

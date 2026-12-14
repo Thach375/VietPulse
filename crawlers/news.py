@@ -231,37 +231,52 @@ TT_COMMENT_API = "https://id.tuoitre.vn/api/getlist-comment.api"
 
 def _tt_time(value: str | None) -> datetime | None:
     """API Tuổi Trẻ trả giờ Việt Nam không kèm múi giờ, phần lẻ giây có thể dài 7 chữ số."""
-    if not value:
+    if not value or not isinstance(value, str):
         return None
     head, _, frac = value.partition(".")
-    parsed = datetime.fromisoformat(head + (f".{frac[:6]}" if frac else ""))
-    return parsed.replace(tzinfo=VN_TZ)
+    try:
+        parsed = datetime.fromisoformat(head + (f".{frac[:6]}" if frac else ""))
+    except ValueError:
+        return None
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=VN_TZ)
 
 
-def parse_tuoitre_comments(items: list[dict[str, Any]], article_id: str) -> list[dict[str, Any]]:
+def parse_tuoitre_comments(items: list[dict[str, Any]] | None, article_id: str) -> list[dict[str, Any]]:
     """Đổi danh sách bình luận (kể cả trả lời lồng trong child_comments) thành envelope."""
     out = []
-    stack = list(items)
+    stack = list(items or [])
     while stack:
         item = stack.pop(0)
-        stack.extend(item.get("child_comments") or [])
+        if not isinstance(item, dict):
+            continue
+        children = item.get("child_comments")
+        if isinstance(children, list):
+            stack.extend(children)
+        comment_id = item.get("id")
         created = _tt_time(item.get("created_date"))
-        if created is None:
+        if not comment_id or created is None:
             continue
         published = _tt_time(item.get("published_date"))
+        try:
+            likes = int(item.get("likes") or 0)
+        except (TypeError, ValueError):
+            likes = 0
+        raw_parent = item.get("parent_id")
+        parent_id = None if str(raw_parent or "0") == "0" else str(raw_parent)
+        raw_author = item.get("user_id") or item.get("sender_fullname")
         out.append(
             make_envelope(
                 source="news_comment",
-                record_id=f"tuoitre:{item['id']}",
+                record_id=f"tuoitre:{comment_id}",
                 event_time=created,
                 payload={
                     "site": "tuoitre",
-                    "comment_id": str(item["id"]),
+                    "comment_id": str(comment_id),
                     "article_id": article_id,
-                    "parent_id": None if str(item.get("parent_id") or "0") == "0" else str(item["parent_id"]),
-                    "content": html_to_text(item.get("content") or ""),
-                    "author_hash": hash_user("tuoitre", item.get("user_id") or item.get("sender_fullname")),
-                    "likes": int(item.get("likes") or 0),
+                    "parent_id": parent_id,
+                    "content": html_to_text(str(item.get("content") or "")),
+                    "author_hash": hash_user("tuoitre", str(raw_author) if raw_author else None),
+                    "likes": likes,
                     "published_time": published.astimezone(UTC).isoformat().replace("+00:00", "Z")
                     if published
                     else None,
@@ -277,7 +292,11 @@ def fetch_tuoitre_comments(
     out: list[dict[str, Any]] = []
     for page in range(1, max_pages + 1):
         params = {"pageindex": page, "pagesize": page_size, "objId": article_id, "objType": 1, "sort": 2}
-        items = json.loads(session.get(TT_COMMENT_API, params=params).json().get("Data") or "[]")
+        payload = session.get(TT_COMMENT_API, params=params).json()
+        raw_data = payload.get("Data") if isinstance(payload, dict) else None
+        items = json.loads(raw_data) if isinstance(raw_data, str) else raw_data
+        if not isinstance(items, list):
+            items = []
         out.extend(parse_tuoitre_comments(items, article_id))
         if len(items) < page_size:
             break

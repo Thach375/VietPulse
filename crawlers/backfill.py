@@ -23,6 +23,7 @@ import json
 import re
 import sys
 import time
+import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -46,6 +47,11 @@ VNE_CATEGORY_IDS = {
 }
 _VNE_ARTICLE = re.compile(r"^https://vnexpress\.net/[a-z0-9-]+-\d{7}\.html$")
 _TT_ARTICLE = re.compile(r"^/[a-z0-9-]+-(\d{18})\.htm$")
+_TT_SITEMAP = re.compile(
+    r"^https://tuoitre\.vn/StaticSitemaps/sitemaps-(\d{4})-(\d{1,2})-(\d{1,2})-(\d{1,2})\.xml$"
+)
+_TT_SITEMAP_URL = re.compile(r"^https://tuoitre\.vn/[a-z0-9-]+-\d{10,20}\.htm$")
+_TT_TIMELINE_EPOCH = date(2026, 6, 17)
 MAX_CONSECUTIVE_ERRORS = 25
 
 
@@ -75,13 +81,18 @@ def article_record(session: PoliteSession, site: str, listed: Listed) -> dict[st
     if published is None:
         return None
     soup = BeautifulSoup(html, "html.parser")
+    category = listed.category
+    if not category:
+        crumb = soup.select_one(".bread-crumbs a[href], .detail-cate a[href], .category-name a[href]")
+        href = (crumb.get("href") or "").strip("/") if crumb else ""
+        category = href.split("/", 1)[0].removesuffix(".htm") or "news"
     item = FeedItem(
         title=meta_content(soup, "og:title"),
         link=listed.url,
         summary=meta_content(soup, "og:description"),
         published=published,
     )
-    ref = news.ArticleRef(site, news.article_id(listed.url), listed.url, listed.category, item)
+    ref = news.ArticleRef(site, news.article_id(listed.url), listed.url, category, item)
     return news.article_envelope(ref, body, published)
 
 
@@ -106,8 +117,66 @@ def list_vnexpress_day(session: PoliteSession, day: date) -> list[Listed]:
 
 
 def tuoitre_day(article_id: str) -> date:
-    """Id bài Tuổi Trẻ dạng 100 + yymmddHHMMSS + 3 số, ví dụ 100261212191459682 là 12/12/2026 19:14:59."""
-    return date(2000 + int(article_id[3:5]), int(article_id[5:7]), int(article_id[7:9]))
+    """Id bài Tuổi Trẻ dạng 100 + yymmddHHMMSS + 3 số, hoặc yyyymmddHHMMSS + 1..3 số (trước 17/06/2026)."""
+    if len(article_id) == 18 and article_id.startswith("100"):
+        return date(2000 + int(article_id[3:5]), int(article_id[5:7]), int(article_id[7:9]))
+    if 15 <= len(article_id) <= 17 and article_id.startswith(("19", "20")):
+        return date(int(article_id[:4]), int(article_id[4:6]), int(article_id[6:8]))
+    raise ValueError(f"không đọc được ngày từ id Tuổi Trẻ: {article_id}")
+
+
+_SITEMAP_NS = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+
+
+def list_tuoitre_sitemaps(
+    session: PoliteSession, since: date, until: date
+) -> list[tuple[str, str, date, date]]:
+    """Đọc `sitemaps/index.rss` (trong robots.txt) để lấy các sitemap 5 ngày giao với [since, until]."""
+    xml = session.get("https://tuoitre.vn/sitemaps/index.rss").text.lstrip("\ufeff").strip()
+    root = ET.fromstring(xml)
+    selected: list[tuple[str, str, date, date]] = []
+    for node in root.iter():
+        if not (node.tag == "loc" or node.tag.endswith("}loc")):
+            continue
+        loc = (node.text or "").strip()
+        match = _TT_SITEMAP.match(loc)
+        if not match:
+            continue
+        year, month, d1, d2 = (int(g) for g in match.groups())
+        try:
+            start, end = date(year, month, d1), date(year, month, d2)
+        except ValueError:
+            continue
+        if end < since or start > until:
+            continue
+        unit = f"sitemap-{year:04d}-{month:02d}-{d1:02d}-{d2:02d}"
+        selected.append((unit, loc, start, end))
+    selected.sort(key=lambda item: (item[3], item[2]), reverse=True)
+    return selected
+
+
+def list_tuoitre_sitemap_items(
+    session: PoliteSession, sitemap_url: str, since: date, until: date
+) -> list[Listed]:
+    xml = session.get(sitemap_url).text.lstrip("\ufeff").strip()
+    root = ET.fromstring(xml)
+    found: dict[str, Listed] = {}
+    for node in root.findall("sm:url", _SITEMAP_NS):
+        loc = (node.findtext("sm:loc", "", _SITEMAP_NS) or "").strip()
+        if not _TT_SITEMAP_URL.match(loc):
+            continue
+        aid = news.article_id(loc)
+        try:
+            day = tuoitre_day(aid)
+        except ValueError:
+            lastmod = (node.findtext("sm:lastmod", "", _SITEMAP_NS) or "").strip()
+            try:
+                day = vn_day(datetime.fromisoformat(lastmod))
+            except ValueError:
+                continue
+        if since <= day <= until:
+            found.setdefault(aid, Listed(loc, ""))
+    return list(found.values())
 
 
 def tuoitre_zone(session: PoliteSession, category: str) -> str:
@@ -156,7 +225,14 @@ class Writer:
 
     def commit(self) -> None:
         self.file.close()
-        self.part.replace(self.final)
+        for delay in (0.1, 0.5, None):
+            try:
+                self.part.replace(self.final)
+                break
+            except PermissionError:
+                if delay is None:
+                    raise
+                time.sleep(delay)
 
     def abort(self) -> None:
         self.file.close()
@@ -194,7 +270,14 @@ class Crawler:
             if status in (403, 429):
                 raise Blocked(f"{self.site} trả HTTP {status}: dừng lại, thử lại sau vài giờ") from error
             return self._failed(error)
-        except (requests.RequestException, PermissionError, ValueError, KeyError) as error:
+        except (
+            requests.RequestException,
+            PermissionError,
+            ValueError,
+            KeyError,
+            TypeError,
+            AttributeError,
+        ) as error:
             return self._failed(error)
         self.errors = 0
         return result
@@ -245,27 +328,31 @@ class Crawler:
             day -= timedelta(days=1)
 
     def crawl_tuoitre(self, since: date, until: date, max_pages: int) -> None:
-        for category in CATEGORIES:
-            zone = self.call(tuoitre_zone, self.session, category)
-            if zone is None:
-                continue
-            previous: set[str] = set()
-            for page in range(1, max_pages + 1):
-                # Tiền tố "t" để không trùng tên với các file của bản cũ (phân trang sai, toàn 0 bản ghi).
-                unit = f"{category}-t{page:04d}"
-                listed = self.call(list_tuoitre_page, self.session, category, zone, page) or []
-                ids = {item.url for item, _ in listed}
-                if ids and ids == previous:
-                    self.log(f"{self.site} {category}: trang {page} giống trang trước, dừng chuyên mục")
-                    break
-                previous = ids
-                days = [day for _, day in listed]
-                older = sum(day < since for day in days)
-                newest = max(days).isoformat() if days else "-"
-                if all(day > until for day in days) and days:
-                    self.log(f"{self.site} {unit} (bài cũ nhất {min(days)}): mới hơn --until, bỏ qua")
+        if until >= _TT_TIMELINE_EPOCH:
+            for category in CATEGORIES:
+                zone = self.call(tuoitre_zone, self.session, category)
+                if zone is None:
                     continue
-                if not self.done(unit):
+                previous: set[str] = set()
+                for page in range(1, max_pages + 1):
+                    # Tiền tố "t" để không trùng tên với các file của bản cũ (phân trang sai, toàn 0 bản ghi).
+                    unit = f"{category}-t{page:04d}"
+                    if self.done(unit):
+                        continue
+                    listed = self.call(list_tuoitre_page, self.session, category, zone, page)
+                    if listed is None:
+                        continue
+                    ids = {item.url for item, _ in listed}
+                    if ids and ids == previous:
+                        self.log(f"{self.site} {category}: trang {page} giống trang trước, dừng chuyên mục")
+                        break
+                    previous = ids
+                    days = [day for _, day in listed]
+                    older = sum(day < since for day in days)
+                    newest = max(days).isoformat() if days else "-"
+                    if all(day > until for day in days) and days:
+                        self.log(f"{self.site} {unit} (bài cũ nhất {min(days)}): mới hơn --until, bỏ qua")
+                        continue
                     wanted = [item for item, day in listed if since <= day <= until]
                     writer = Writer(self.folder, unit)
                     try:
@@ -279,9 +366,34 @@ class Crawler:
                     writer.commit()
                     oldest = min(days).isoformat() if days else "-"
                     self.log(f"{self.site} {unit} ({oldest} → {newest}): {writer.count} bản ghi")
-                # Đa số bài trên trang đã cũ hơn `since`: sang chuyên mục sau.
-                if not days or older >= 0.8 * len(days):
-                    break
+                    # Đa số bài trên trang đã cũ hơn `since`: sang chuyên mục sau.
+                    if not days or older >= 0.8 * len(days):
+                        break
+        if since < _TT_TIMELINE_EPOCH:
+            self.crawl_tuoitre_sitemaps(since, min(until, _TT_TIMELINE_EPOCH - timedelta(days=1)))
+
+    def crawl_tuoitre_sitemaps(self, since: date, until: date) -> None:
+        if since > until:
+            return
+        sitemaps = self.call(list_tuoitre_sitemaps, self.session, since, until) or []
+        for unit, sitemap_url, start, end in sitemaps:
+            if self.done(unit):
+                continue
+            listed = self.call(list_tuoitre_sitemap_items, self.session, sitemap_url, since, until)
+            if listed is None:
+                continue
+            self.log(f"{self.site} {unit} ({start} → {end}): {len(listed)} bài trong sitemap")
+            writer = Writer(self.folder, unit)
+            try:
+                for number, item in enumerate(listed, 1):
+                    writer.write(self.article_with_comments(item, lambda t: since <= vn_day(t) <= until))
+                    if number % 50 == 0:
+                        self.log(f"  {unit}: {number}/{len(listed)} bài, {writer.count} bản ghi")
+            except BaseException:
+                writer.abort()
+                raise
+            writer.commit()
+            self.log(f"{self.site} {unit}: xong, {writer.count} bản ghi")
 
 
 def iter_records(out: Path):
