@@ -1,0 +1,13 @@
+{"run":"perf-clean-1217084451","stage":"clean","through":"2026-05-07","conf":"spark.hadoop.dfs.replication=1 spark.hadoop.mapreduce.fileoutputcommitter.algorithm.version=2 spark.sql.shuffle.partitions=4","state":"COMPLETED","seconds":538}
+{"run":"perf-clean-1217122440","stage":"clean","through":"2026-12-16","conf":"","state":"COMPLETED","seconds":1861}
+{"run":"perf-analytics-1217132044","stage":"analytics","through":"2026-12-16","conf":"","state":"FAILED","seconds":499}
+{"run":"perf-analytics-1217133106","stage":"analytics","through":"2026-12-16","conf":"","state":"FAILED","seconds":1855}
+{"run":"perf-clean-1217141656","stage":"clean","through":"2026-12-16","conf":"","state":"COMPLETED","seconds":515}
+{"run":"perf-analytics-1217142549","stage":"analytics","through":"2026-12-16","conf":"","state":"FAILED","seconds":481}
+{"run":"perf-analytics-1217143547","stage":"analytics","through":"2026-12-16","conf":"","state":"COMPLETED","seconds":506}
+{"run":"perf-analytics-1217150219","stage":"analytics","through":"2026-12-16","conf":"spark.hadoop.dfs.replication=2","state":"COMPLETED","seconds":2395}
+{"run":"perf-clean-1217200049","stage":"clean","through":"2026-12-16","conf":"","state":"COMPLETED","seconds":685}
+{"run":"perf-analytics-1217201222","stage":"analytics","through":"2026-12-16","conf":"","state":"COMPLETED","seconds":652}
+{"run":"perf-clean-1219073304","stage":"clean","through":"2026-12-18","conf":"","state":"COMPLETED","seconds":548}
+{"run":"perf-analytics-1219074230","stage":"analytics","through":"2026-12-18","conf":"","state":"COMPLETED","seconds":682}
+{"run":"perf-analytics-1219082416","stage":"analytics","through":"2026-12-18","conf":"spark.sql.sources.bucketing.enabled=false spark.sql.autoBroadcastJoinThreshold=-1","state":"COMPLETED","seconds":662}

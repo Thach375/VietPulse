@@ -175,7 +175,8 @@ def score_documents(spark: SparkSession, documents: DataFrame, scores_path: str,
         F.sha2(F.concat_ws("\u0001", "document_id", F.coalesce("score_text", F.lit("")), F.lit(model)), 256),
     )
     pending = keyed.select("score_key", "source", "score_text")
-    if path_exists(spark, scores_path):
+    # _SUCCESS chỉ có sau một lần ghi trọn; thư mục rỗng hoặc dở dang thì đọc Parquet sẽ lỗi.
+    if path_exists(spark, f"{scores_path}/_SUCCESS"):
         pending = pending.join(spark.read.parquet(scores_path).select("score_key"), "score_key", "left_anti")
     scorer = F.udf(
         lambda text, source: score_document(text, model_dir, long_text=source == "news_article"), SCORE_TYPE
@@ -192,10 +193,12 @@ def ensure_database(spark: SparkSession, root: str) -> None:
     spark.sql(f"CREATE DATABASE IF NOT EXISTS vietpulse LOCATION '{root}/curated/.catalog'")
 
 
-def register_table(spark: SparkSession, name: str, path: str, root: str) -> None:
+def register_table(spark: SparkSession, name: str, path: str, root: str, partitioned: bool = True) -> None:
     ensure_database(spark, root)
     spark.sql(f"CREATE TABLE IF NOT EXISTS vietpulse.{name} USING PARQUET LOCATION '{path}'")
-    spark.sql(f"MSCK REPAIR TABLE vietpulse.{name} SYNC PARTITIONS")
+    # MSCK chỉ chạy được trên bảng có partition (lda_topics thì không).
+    if partitioned:
+        spark.sql(f"MSCK REPAIR TABLE vietpulse.{name} SYNC PARTITIONS")
 
 
 ARTICLE_COLUMNS = ("document_id", "site", "article_id", "article_key", "url", "category", "title", "summary")
@@ -223,6 +226,9 @@ def write_source_tables(spark: SparkSession, clean: DataFrame, root: str) -> Non
     )
     for table, source, columns, bucketed in tables:
         rows = clean.filter(F.col("source") == source).select(*dict.fromkeys((*columns, *SHARED_COLUMNS)))
+        if bucketed:
+            # Cùng hàm băm với bucket: mỗi task giữ đúng một bucket, mỗi (ngày, bucket) chỉ một file.
+            rows = rows.repartition(16, "article_key")
         writer = (
             rows.write.mode("overwrite")
             .partitionBy("event_date")
@@ -288,8 +294,9 @@ def lda_topics(documents: DataFrame, k: int, max_docs: int, min_df: int, seed: i
         return None, []
     features = Pipeline(
         stages=[
+            # (?U): \w của Java mặc định chỉ là chữ ASCII, sẽ xé "không" thành "kh" và "ng".
             RegexTokenizer(
-                inputCol="normalized_text", outputCol="raw_tokens", pattern=r"[^\w]+", minTokenLength=2
+                inputCol="normalized_text", outputCol="raw_tokens", pattern=r"(?U)[^\w]+", minTokenLength=2
             ),
             StopWordsRemover(inputCol="raw_tokens", outputCol="tokens", stopWords=VI_STOPWORDS),
             NGram(n=2, inputCol="tokens", outputCol="bigrams"),
@@ -585,7 +592,8 @@ def publish_views(database, frames: dict, dates: list[str], run_id: str) -> dict
     ]
     if topics:
         counts["batch_lda_topics"] = replace_all(database.batch_lda_topics, topics)
-        database.batch_lda_topics.delete_many({"model_run": {"$ne": run_id}})
+        # model_run là run của analytics, khác run_id của publish khi hai bước chạy riêng.
+        database.batch_lda_topics.delete_many({"model_run": {"$ne": topics[0]["model_run"]}})
     return counts
 
 
@@ -745,7 +753,7 @@ def run_stage(spark: SparkSession, args, boundary: datetime) -> dict:
             partition = CURATED_PARTITIONS[name]
             (writer.partitionBy(partition) if partition else writer).parquet(path)
             if args.register_catalog:
-                register_table(spark, f"curated_{name}", path, root)
+                register_table(spark, f"curated_{name}", path, root, partitioned=partition is not None)
             counts[name] = spark.read.parquet(path).count()
         return counts
     if args.stage == "publish":

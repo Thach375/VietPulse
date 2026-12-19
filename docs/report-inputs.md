@@ -2,6 +2,8 @@
 
 Dành cho Thắng (viết báo cáo 4 phần và slide, hạn trước 18/12/2026). File này chỉ ra nội dung nằm ở đâu và khi nào có số liệu thật.
 
+**Bản báo cáo v1 (19/12):** [BaoCao-VietPulse-v1.md](BaoCao-VietPulse-v1.md). Số liệu trong đó đã đối chiếu với file gốc; sửa tiếp trên bản này.
+
 ## Viết được ngay (không cần số liệu)
 
 | Nội dung | Nguồn trong repo |
@@ -28,7 +30,8 @@ Dành cho Thắng (viết báo cáo 4 phần và slide, hạn trước 18/12/202
 | Độ trễ Kafka → API trên cụm | `docs/evidence/latency-k3s.json` | tối 14/12 |
 | Khối lượng dữ liệu (số bản ghi theo nguồn, số ngày) | `python -m crawlers.backfill stats`, `batch_runs` | tối 15/12 |
 | Hiệu năng trước và sau tối ưu | `docs/evidence/batch-perf.jsonl` | tối 15/12 |
-| Chạy real-time 24 giờ, đối chiếu batch và real-time | `docs/evidence/reconcile-2026-12-16.json`, ảnh Grafana | trưa 17/12 |
+| Chạy real-time 24 giờ (07:16 18/12 → 07:20 19/12), đối chiếu batch và real-time | `docs/evidence/reconcile-2026-12-18.json`, `rt-2026-12-18.json`, `soak-24h.txt`, ảnh Grafana `node2-mat-ket-noi`, `24h-sang`, `24h-trua`, `24h-toi`, `24h-sang-19` | đã có (19/12) |
+| Sự cố vận hành và bài học | [`docs/evidence/su-co-van-hanh.md`](evidence/su-co-van-hanh.md) | 17/12 |
 
 Nếu đêm nào trễ, số liệu lùi một ngày; để sẵn chỗ trống trong báo cáo và slide.
 

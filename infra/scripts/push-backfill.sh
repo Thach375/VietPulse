@@ -27,11 +27,22 @@ end_offsets() {
         awk -F: '{sum += $3} END {print sum + 0}'
 }
 
+tsv=$(mktemp)
+trap 'rm -f "$tsv"' EXIT
+"$python" -m crawlers.backfill export --out "$out" >"$tsv"
+expected=$(wc -l <"$tsv")
+
 before=$(end_offsets)
-"$python" -m crawlers.backfill export --out "$out" |
-    kafka kafka-console-producer.sh --bootstrap-server vietpulse-kafka-bootstrap:9092 --topic raw.backfill \
-        --property parse.key=true --property "key.separator=$(printf '\t')" \
-        --producer-property acks=all --producer-property enable.idempotence=true
+# Mặc định console producer chỉ chờ 1,5 giây và thử 3 lần rồi bỏ bản ghi mà vẫn chạy tiếp;
+# qua ZeroTier như vậy đã từng rơi vài nghìn bản ghi.
+kafka kafka-console-producer.sh --bootstrap-server vietpulse-kafka-bootstrap:9092 --topic raw.backfill \
+    --property parse.key=true --property "key.separator=$(printf '\t')" \
+    --request-timeout-ms 60000 --message-send-max-retries 20 \
+    --producer-property acks=all --producer-property enable.idempotence=true <"$tsv"
 after=$(end_offsets)
-printf 'PASS: raw.backfill nhận thêm %s bản ghi (offset cuối %s → %s).\n' "$((after - before))" "$before" "$after"
+if ((after - before < expected)); then
+    printf 'FAIL: chỉ có %s/%s bản ghi vào raw.backfill; chạy lại (bản trùng được batch loại).\n' "$((after - before))" "$expected" >&2
+    exit 1
+fi
+printf 'PASS: raw.backfill nhận thêm %s bản ghi (đã gửi %s, offset cuối %s → %s).\n' "$((after - before))" "$expected" "$before" "$after"
 printf 'raw-ingest ghi xuống HDFS sau tối đa 10 phút; sau đó chạy batch như processing-runbook.\n'

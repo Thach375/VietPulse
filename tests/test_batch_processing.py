@@ -242,3 +242,35 @@ def test_bucketed_article_comment_join_needs_no_shuffle(pipeline, tmp_path):
         assert joined.count() == 8
     finally:
         spark.conf.unset("spark.sql.autoBroadcastJoinThreshold")
+
+
+@pytest.mark.parametrize("partitioned", [True, False])
+def test_register_table_repairs_only_partitioned_tables(partitioned):
+    spark = MagicMock()
+    batch.register_table(spark, "curated_x", "/data/x", "/data", partitioned=partitioned)
+    statements = [call.args[0] for call in spark.sql.call_args_list]
+    assert any(statement.startswith("MSCK REPAIR") for statement in statements) is partitioned
+
+
+def test_publish_keeps_lda_topics_when_analytics_ran_separately():
+    frames = {table: MagicMock() for table, _ in batch.SERVING.values()}
+    for frame in frames.values():
+        frame.toLocalIterator.return_value = []
+    row = MagicMock()
+    row.asDict.return_value = {"model_run": "analytics-run", "lda_topic": 0, "top_terms": ["a"]}
+    row.__getitem__.side_effect = lambda key: row.asDict.return_value[key]
+    frames["lda_topics"] = MagicMock()
+    frames["lda_topics"].collect.return_value = [row]
+    database = MagicMock()
+    batch.publish_views(database, frames, ["2026-12-05"], "publish-run")
+    database.batch_lda_topics.delete_many.assert_called_once_with({"model_run": {"$ne": "analytics-run"}})
+
+
+def test_lda_terms_keep_vietnamese_words_whole():
+    texts = ["đường phố ùn tắc"] * 4 + ["giá vàng tăng mạnh"] * 4
+    documents = session().createDataFrame(
+        [(str(index), text) for index, text in enumerate(texts)], "document_id string, normalized_text string"
+    )
+    _, topics = batch.lda_topics(documents, k=2, max_docs=100, min_df=1)
+    words = {word for topic in topics for term in topic["top_terms"] for word in term.split()}
+    assert words and words <= set(" ".join(texts).split())

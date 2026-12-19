@@ -27,9 +27,9 @@ import websockets
 PORT = 9333
 
 
-def pages(host: str, grafana_range: str) -> dict[str, tuple[str, str, int, int]]:
+def pages(host: str, grafana_range: str, grafana_to: str = "now") -> dict[str, tuple[str, str, int, int]]:
     """Tên → (file, URL, chiều cao, số giây chờ trang tải)."""
-    grafana = f"http://{host}:30300/d/vietpulse?orgId=1&from={grafana_range}&to=now&kiosk"
+    grafana = f"http://{host}:30300/d/vietpulse?orgId=1&from={grafana_range}&to={grafana_to}&kiosk"
     return {
         "grafana": ("grafana-k3s.png", grafana, 1500, 25),
         "timeline": ("dashboard-k3s-timeline.png", f"http://{host}/", 1300, 30),
@@ -71,7 +71,7 @@ async def capture(args) -> None:
     else:
         profile = Path(tempfile.mkdtemp(prefix="vietpulse-capture-"))
     profile.mkdir(parents=True, exist_ok=True)
-    targets = pages(args.host, args.grafana_range)
+    targets = pages(args.host, args.grafana_range, args.grafana_to)
     wanted = args.pages or list(targets)
     session = grafana_session(args.host) if "grafana" in wanted else ""
     browser = subprocess.Popen(
@@ -165,8 +165,9 @@ def main() -> None:
     parser.add_argument("--host", default="172.28.145.31", help="IP node 1")
     parser.add_argument("--query", default="học sinh", help="từ khóa cho trang tìm kiếm")
     parser.add_argument("--grafana-range", default="now-90m", help="khoảng thời gian của Grafana")
+    parser.add_argument("--grafana-to", default="now", help="mốc cuối của Grafana, ví dụ epoch mili giây")
     args = parser.parse_args()
-    unknown = set(args.pages) - set(pages(args.host, args.grafana_range))
+    unknown = set(args.pages) - set(pages(args.host, args.grafana_range, args.grafana_to))
     if unknown:
         parser.error(f"không có trang {', '.join(sorted(unknown))}")
     asyncio.run(capture(args))

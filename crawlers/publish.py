@@ -39,9 +39,12 @@ def fetch_records(source, sites, limit, interval):
                     yield record
         elif site_name in news.COMMENT_FETCHERS:
             oldest = datetime.now(UTC) - timedelta(hours=72)
+            # Bài mới nhất trước: feed có nhiều hơn `limit` bài trong 72 giờ, xếp cũ trước thì bài mới
+            # không được quét, bình luận đến trễ quá watermark của real-time.
             refs = sorted(
                 (ref for ref in refs if ref.feed_item.published and ref.feed_item.published >= oldest),
                 key=lambda ref: ref.feed_item.published,
+                reverse=True,
             )
             for ref in refs[:limit]:
                 yield from news.COMMENT_FETCHERS[site_name](session, ref.article_id)

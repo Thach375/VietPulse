@@ -1,0 +1,35 @@
+{
+  "date": "2026-12-18",
+  "taken_at": "2026-12-19T00:21:38.615704+00:00",
+  "windows": 501,
+  "cells": {
+    "news_article|vnexpress": {
+      "total": 48,
+      "positive": 15,
+      "neutral": 23,
+      "negative": 10,
+      "score_sum": 4.844627933576703
+    },
+    "news_comment|vnexpress": {
+      "total": 1088,
+      "positive": 301,
+      "neutral": 408,
+      "negative": 379,
+      "score_sum": -54.34277173306327
+    },
+    "news_article|tuoitre": {
+      "total": 90,
+      "positive": 35,
+      "neutral": 38,
+      "negative": 17,
+      "score_sum": 17.5384292146191
+    },
+    "news_comment|tuoitre": {
+      "total": 362,
+      "positive": 148,
+      "neutral": 127,
+      "negative": 87,
+      "score_sum": 60.85164242167957
+    }
+  }
+}

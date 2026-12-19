@@ -1,9 +1,11 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
 
 import pytest
 
 from common.envelope import make_envelope
-from crawlers.publish import publish_records
+from crawlers import news
+from crawlers.publish import fetch_records, publish_records
 
 
 class Message:
@@ -48,3 +50,15 @@ def test_invalid_envelope_never_reaches_kafka(tmp_path):
     with pytest.raises(ValueError):
         publish_records([{"source": "wrong"}], producer, tmp_path / "state.sqlite", 1)
     assert producer.sent == []
+
+
+def test_comment_fetch_polls_newest_articles_first(monkeypatch):
+    now = datetime.now(UTC)
+    refs = [
+        SimpleNamespace(article_id=name, feed_item=SimpleNamespace(published=now - timedelta(hours=hours)))
+        for name, hours in (("cu", 70), ("moi", 1), ("vua", 30), ("qua-han", 80))
+    ]
+    monkeypatch.setattr(news, "list_articles", lambda session, site: refs)
+    monkeypatch.setitem(news.COMMENT_FETCHERS, "vnexpress", lambda session, article_id: [article_id])
+
+    assert list(fetch_records("news-comments", ["vnexpress"], 2, 1)) == ["moi", "vua"]

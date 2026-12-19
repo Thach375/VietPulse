@@ -1,0 +1,64 @@
+{
+  "date": "2026-12-18",
+  "rows": [
+    {
+      "source|site": "news_article|tuoitre",
+      "rt_total": 90,
+      "batch_total": 90,
+      "rt_positive": 35,
+      "batch_positive": 35,
+      "rt_neutral": 38,
+      "batch_neutral": 54,
+      "rt_negative": 17,
+      "batch_negative": 1,
+      "missing_in_rt": 0,
+      "rt_avg_score": 0.19487143571799,
+      "batch_avg_score": 0.3326281079522299
+    },
+    {
+      "source|site": "news_article|vnexpress",
+      "rt_total": 48,
+      "batch_total": 48,
+      "rt_positive": 15,
+      "batch_positive": 13,
+      "rt_neutral": 23,
+      "batch_neutral": 32,
+      "rt_negative": 10,
+      "batch_negative": 3,
+      "missing_in_rt": 0,
+      "rt_avg_score": 0.10092974861618131,
+      "batch_avg_score": 0.19581310253933124
+    },
+    {
+      "source|site": "news_comment|tuoitre",
+      "rt_total": 362,
+      "batch_total": 368,
+      "rt_positive": 148,
+      "batch_positive": 149,
+      "rt_neutral": 127,
+      "batch_neutral": 129,
+      "rt_negative": 87,
+      "batch_negative": 90,
+      "missing_in_rt": 6,
+      "rt_avg_score": 0.1680984597283966,
+      "batch_avg_score": 0.15936209494943993
+    },
+    {
+      "source|site": "news_comment|vnexpress",
+      "rt_total": 1088,
+      "batch_total": 1088,
+      "rt_positive": 301,
+      "batch_positive": 301,
+      "rt_neutral": 408,
+      "batch_neutral": 408,
+      "rt_negative": 379,
+      "batch_negative": 379,
+      "missing_in_rt": 0,
+      "rt_avg_score": -0.04994740048994786,
+      "batch_avg_score": -0.04994740048994786
+    }
+  ],
+  "rt_total": 1588,
+  "batch_total": 1594,
+  "late_or_missed_ratio": 0.0037641154328732747
+}
