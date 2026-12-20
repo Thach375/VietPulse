@@ -1161,19 +1161,19 @@ The team's biggest lesson came from running a distributed system over a high-lat
 
 # References
 
-1. Trần Việt Trung. IT4043E Big Data Storage and Processing, Guidelines for Milestone Project. https://datalab.vn/teaching/it4043e-big-data-storage-and-processing (accessed 20 December 2026)
+1. Trần Việt Trung. IT4043E Big Data Storage and Processing, Guidelines for Milestone Project. https://datalab.vn/teaching/it4043e-big-data-storage-and-processing
 2. N. Marz, J. Warren. Big Data: Principles and Best Practices of Scalable Realtime Data Systems. Manning, 2015.
 3. J. Kreps. Questioning the Lambda Architecture. O'Reilly Radar, 2014. https://www.oreilly.com/radar/questioning-the-lambda-architecture/
-4. Apache Spark. Structured Streaming Programming Guide. https://spark.apache.org/docs/latest/streaming/ (accessed 20 December 2026)
-5. Apache Kafka. Documentation. https://kafka.apache.org/documentation/ (accessed 20 December 2026)
-6. Apache Hadoop. HDFS Architecture Guide. https://hadoop.apache.org/docs/stable/hadoop-project-dist/hadoop-hdfs/HdfsDesign.html (accessed 20 December 2026)
+4. Apache Spark. Structured Streaming Programming Guide. https://spark.apache.org/docs/latest/streaming/
+5. Apache Kafka. Documentation. https://kafka.apache.org/documentation/
+6. Apache Hadoop. HDFS Architecture Guide. https://hadoop.apache.org/docs/stable/hadoop-project-dist/hadoop-hdfs/HdfsDesign.html
 7. D. Q. Nguyen, A. T. Nguyen. PhoBERT: Pre-trained language models for Vietnamese. Findings of EMNLP 2020.
-8. wonrax/phobert-base-vietnamese-sentiment model. https://huggingface.co/wonrax/phobert-base-vietnamese-sentiment (accessed 20 December 2026)
+8. wonrax/phobert-base-vietnamese-sentiment model. https://huggingface.co/wonrax/phobert-base-vietnamese-sentiment
 9. D. M. Blei, A. Y. Ng, M. I. Jordan. Latent Dirichlet Allocation. Journal of Machine Learning Research, 3, 2003.
 10. L. Page, S. Brin, R. Motwani, T. Winograd. The PageRank Citation Ranking: Bringing Order to the Web. Stanford InfoLab, 1999.
-11. MongoDB. Transactions. https://www.mongodb.com/docs/manual/core/transactions/ (accessed 20 December 2026)
-12. Strimzi. Kafka on Kubernetes. https://strimzi.io/documentation/ (accessed 20 December 2026)
-13. K3s. Lightweight Kubernetes. https://docs.k3s.io/ (accessed 20 December 2026)
+11. MongoDB. Transactions. https://www.mongodb.com/docs/manual/core/transactions/
+12. Strimzi. Kafka on Kubernetes. https://strimzi.io/documentation/
+13. K3s. Lightweight Kubernetes. https://docs.k3s.io/
 
 # Appendix A · Spark Requirements Mapping
 
