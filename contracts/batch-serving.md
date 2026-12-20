@@ -6,7 +6,7 @@ File này quy định dữ liệu đi từ `/raw` qua `/clean`, `/curated`, rồ
 
 Envelope trong Kafka vẫn theo `contracts/envelope.schema.json` và `common/envelope.py`, không đổi.
 
-## 0. Điều chỉnh ngày 12/12/2026 (đội còn Thái và Đạt)
+## 0. Điều chỉnh ngày 12/12/2026
 
 Code trong `jobs/batch.py` theo file này, trừ các điểm sau. Mục nào dưới đây khác phần sau thì mục này đúng.
 

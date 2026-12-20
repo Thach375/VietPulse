@@ -1,6 +1,6 @@
 # VietPulse: Plan and Tracker
 
-> Cập nhật lần cuối: 12/12/2026 · Trưởng nhóm: Thái · Thành viên: Thái, Thạch, Thắng, Quang, Đạt · Từ 12/12 chỉ Thái và Đạt làm kỹ thuật, Thắng làm báo cáo và slide (xem tuần 9)
+> Cập nhật lần cuối: 12/12/2026 · Trưởng nhóm: Thái · Thành viên: Thái, Thạch, Thắng, Quang, Đạt
 
 Tài liệu này gồm hai phần: kế hoạch (thiết kế và lịch 10 tuần) và phần theo dõi tiến độ hằng tuần ở cuối file.
 
@@ -336,7 +336,7 @@ Trạng thái mỗi việc là một trong ba giá trị: **Chưa bắt đầu**
 | M4.5 | LDA và đồ thị thực thể (PageRank viết bằng DataFrame thay cho GraphFrames) | Thái | Đang làm |
 | M4.6 | Dashboard Kibana và Streamlit đầy đủ | Quang | Đang làm |
 | M4.7 | Rà đủ 6 nhóm yêu cầu Spark của guideline | Thái | Đang làm |
-| M4.8 | (Tùy chọn) Crawler bình luận YouTube, chỉ làm khi M4.1–M4.7 đã xong | Thắng | Bỏ (12/12, thiếu người) |
+| M4.8 | (Tùy chọn) Crawler bình luận YouTube, chỉ làm khi M4.1–M4.7 đã xong | Thắng | Bỏ (12/12) |
 
 ### M5 · Cuối tuần 10 · Sẵn sàng thuyết trình
 
@@ -356,7 +356,7 @@ Cuối mỗi tuần, thêm một mục mới lên trên cùng của phần này:
 
 ### Tuần 9 · 07/12–13/12/2026
 
-Tuần chạy nước rút, chỉ Thái và Đạt làm. Hợp đồng giữa batch và API: [contracts/batch-serving.md](contracts/batch-serving.md).
+Tuần chạy nước rút. Hợp đồng giữa batch và API: [contracts/batch-serving.md](contracts/batch-serving.md).
 
 **Đã làm trong tuần**
 
@@ -382,7 +382,7 @@ Tuần chạy nước rút, chỉ Thái và Đạt làm. Hợp đồng giữa ba
 | M5.1 · Kiểm thử chịu lỗi | Thái | Đang làm | 12/12: 2 lượt `"ok": true`; lượt 1 gặp máy Đạt mất mạng thật, Kafka mất quorum khoảng 10 phút rồi tự hồi phục; lượt 2 xóa driver và broker lúc đang gửi, hồi phục sau khoảng 29 giây. docs/evidence/fault-k3s.md |
 | Đo độ trễ trên cụm | Thái | Đang làm | 12/12: 20 mẫu, p50 tìm kiếm 61 giây, timeline 90 giây (Compose: 34 và 66 giây), docs/evidence/latency-k3s.json |
 | M3.5 · Mẫu backfill trên cụm | Thái | Đang làm | 12/12: 1.741 bản ghi VnExpress ngày 10–11/12 đã vào `raw.backfill` và xuống HDFS |
-| Đổi phạm vi | Thái | Xong | 12/12: chỉ Thái và Đạt làm kỹ thuật; Thắng làm báo cáo và slide trước 18/12 (đầu vào ở docs/report-inputs.md); bỏ M4.8; VOZ chặn bot bằng Cloudflare nên crawler VOZ tạm dừng, không vượt chặn |
+| Đổi phạm vi | Thái | Xong | 12/12: Thắng làm báo cáo và slide trước 18/12 (đầu vào ở docs/report-inputs.md); bỏ M4.8; VOZ chặn bot bằng Cloudflare nên crawler VOZ tạm dừng, không vượt chặn |
 
 **Câu hỏi cho tuần tới**
 

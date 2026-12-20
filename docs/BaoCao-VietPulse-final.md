@@ -6,7 +6,7 @@ Milestone project report · IT4043E Big Data Storage and Processing · Class 175
 
 | Member | Student ID | Responsibilities |
 | --- | --- | --- |
-| Nguyễn Hoàng Thái (team lead) | 20235557 | NLP/ML, code review, coordination; from Dec 12 also speed layer, API and cluster operations |
+| Nguyễn Hoàng Thái (team lead) | 20235557 | NLP/ML, speed layer, API, cluster operations, code review, coordination |
 | Phạm Ngọc Thạch | 20235556 | k3s infrastructure, CI/CD, monitoring |
 | Phạm Lê Minh Quang | 20235554 | Streaming and serving |
 | Đặng Xuân Đạt | 20235485 | Batch processing and storage, Tuoi Tre historical backfill |
@@ -131,7 +131,7 @@ The scope changed four times during the project (Table 4).
 | Change | Reason |
 | --- | --- |
 | VOZ forum paused from Dec 12 | VOZ enabled Cloudflare bot protection (HTTP 403). The team decided not to bypass it |
-| YouTube comments (optional part) dropped | Not enough people; from Dec 12 only two members worked on the technical side |
+| YouTube comments (optional part) not included | YouTube's API policy [14] does not allow storing comments for more than 30 days without refreshing them, or deriving new metrics such as sentiment scores from them. This conflicts with a design that keeps raw data permanently and recomputes from it |
 | Articles and comments only from VnExpress and Tuoi Tre | Of the 14 sites surveyed, only these two expose a comment API the crawler can read |
 | PageRank written in-house instead of using GraphFrames | GraphFrames could not be verified on Spark 4.0.4, and the team did not want a new dependency close to the deadline |
 
@@ -1157,7 +1157,7 @@ The team's biggest lesson came from running a distributed system over a high-lat
 - **Operations:** put the batch chain on an automatic schedule; persist the MSS rule so it survives reboots; enable Alertmanager and Loki.
 - **Availability:** add replicas for the NameNode, MongoDB and Elasticsearch; allow the streaming drivers to move to other nodes.
 - **Analytical quality:** segment Vietnamese words before LDA; disambiguate entities with the same name.
-- **Data:** spread the crawl quota evenly across categories; add sources with official APIs; switch to monthly partitions to reduce small files.
+- **Data:** spread the crawl quota evenly across categories; add sources whose API terms allow long-term storage; switch to monthly partitions to reduce small files.
 
 # References
 
@@ -1174,6 +1174,7 @@ The team's biggest lesson came from running a distributed system over a high-lat
 11. MongoDB. Transactions. https://www.mongodb.com/docs/manual/core/transactions/
 12. Strimzi. Kafka on Kubernetes. https://strimzi.io/documentation/
 13. K3s. Lightweight Kubernetes. https://docs.k3s.io/
+14. YouTube API Services. Developer Policies, Section III.E. https://developers.google.com/youtube/terms/developer-policies
 
 # Appendix A · Spark Requirements Mapping
 

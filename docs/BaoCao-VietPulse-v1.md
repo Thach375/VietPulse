@@ -6,7 +6,7 @@ Báo cáo milestone project · IT4043E Big Data Storage and Processing · Đại
 
 | Thành viên | MSSV | Phần phụ trách theo kế hoạch |
 | --- | --- | --- |
-| Thái (trưởng nhóm) | 20235557 | NLP/ML, review, điều phối; từ 12/12 kiêm speed layer, API, vận hành cụm |
+| Thái (trưởng nhóm) | 20235557 | NLP/ML, speed layer, API, vận hành cụm, review, điều phối |
 | Thạch | 20235556 | Hạ tầng k3s, CI/CD, giám sát |
 | Quang | 20235554 | Streaming và serving |
 | Đạt | 20235485 | Batch và lưu trữ, backfill Tuổi Trẻ |
@@ -56,7 +56,7 @@ Phạm vi ban đầu gồm 3 nguồn bắt buộc và bình luận YouTube tùy 
 | Thay đổi | Lý do |
 | --- | --- |
 | Nguồn VOZ tạm dừng từ 12/12 | VOZ bật lớp chống bot của Cloudflare (HTTP 403). Nhóm quyết định không vượt cơ chế này |
-| Bỏ YouTube | Thiếu người; từ 12/12 chỉ còn hai người làm kỹ thuật |
+| Không lấy bình luận YouTube (phần tùy chọn) | Chính sách API của YouTube không cho lưu bình luận quá 30 ngày nếu không làm mới, và không cho tạo chỉ số mới như điểm cảm xúc từ dữ liệu đó. Điều này trái với thiết kế giữ dữ liệu gốc lâu dài để tính lại |
 | Bài và bình luận chỉ lấy từ VnExpress và Tuổi Trẻ | Trong các trang đã khảo sát, hai trang này có API bình luận mà crawler đọc được |
 | PageRank tự viết bằng DataFrame thay cho GraphFrames | Tránh phụ thuộc gói ngoài chưa chắc chạy với Spark 4.0.4 |
 

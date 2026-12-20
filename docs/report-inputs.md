@@ -37,7 +37,7 @@ Nếu đêm nào trễ, số liệu lùi một ngày; để sẵn chỗ trống 
 
 ## Điểm cần nói thẳng trong báo cáo
 
-- Nhóm đổi nhân sự giữa chừng, phạm vi đã được cắt: bỏ YouTube, thay GraphFrames bằng PageRank tự viết, backfill chỉ VnExpress và Tuổi Trẻ.
+- Phạm vi đã được điều chỉnh: bỏ YouTube (phần tùy chọn), thay GraphFrames bằng PageRank tự viết, backfill chỉ VnExpress và Tuổi Trẻ.
 - VOZ chặn bot bằng Cloudflare từ 12/12/2026; nhóm không vượt chặn, nên "dư luận" chủ yếu là bình luận báo.
 - Khối lượng dữ liệu thấp hơn mục tiêu "vài triệu bản ghi" do giới hạn tốc độ crawl lịch sự; ghi con số thật.
 - Cụm chạy trên máy cá nhân qua ZeroTier và chỉ bật buổi tối.
