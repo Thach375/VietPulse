@@ -38,6 +38,7 @@ COUNTS = ("total", "positive", "neutral", "negative", "score_sum")
 GRAPH_DAYS = 7
 PAGERANK_ITERATIONS = 15
 MONGO_CHUNK = 1000
+SCORES_REPLICATION = 2
 SCORE_TYPE = T.StructType(
     [
         T.StructField("label", T.StringType()),
@@ -167,6 +168,20 @@ def path_exists(spark: SparkSession, path: str) -> bool:
     return hadoop_path.getFileSystem(spark.sparkContext._jsc.hadoopConfiguration()).exists(hadoop_path)
 
 
+def raise_replication(spark: SparkSession, path: str, replication: int) -> int:
+    """Nâng số bản sao của các file còn thiếu. NameNode chép bản thứ hai ở nền, job không phải chờ mạng."""
+    hadoop_path = spark.sparkContext._jvm.org.apache.hadoop.fs.Path(path)
+    filesystem = hadoop_path.getFileSystem(spark.sparkContext._jsc.hadoopConfiguration())
+    files = filesystem.listFiles(hadoop_path, True)
+    raised = 0
+    while files.hasNext():
+        status = files.next()
+        if status.getReplication() < replication:
+            filesystem.setReplication(status.getPath(), replication)
+            raised += 1
+    return raised
+
+
 def score_documents(spark: SparkSession, documents: DataFrame, scores_path: str, model_dir: str) -> DataFrame:
     """Chấm sentiment, dùng lại điểm đã lưu cho tài liệu có cùng id, nội dung và model."""
     model = BATCH_MODEL if model_dir else RULES_MODEL
@@ -185,6 +200,7 @@ def score_documents(spark: SparkSession, documents: DataFrame, scores_path: str,
     pending.dropDuplicates(["score_key"]).select(
         "score_key", scorer("score_text", "source").alias("s")
     ).select("score_key", "s.*").write.mode("append").parquet(scores_path)
+    raise_replication(spark, scores_path, SCORES_REPLICATION)
     scores = spark.read.parquet(scores_path).dropDuplicates(["score_key"])
     return keyed.join(scores, "score_key").drop("score_key", "score_text")
 
@@ -730,6 +746,14 @@ CURATED_PARTITIONS = {
 }
 
 
+def read_clean(spark: SparkSession, root: str, boundary: datetime) -> DataFrame:
+    """Tài liệu trước T. Lọc thêm theo cột phân vùng để Spark bỏ qua thư mục của các ngày từ T trở đi."""
+    last = (boundary.astimezone(VN) - timedelta(days=1)).date().isoformat()
+    return spark.read.parquet(f"{root}/clean/documents").filter(
+        (F.col("event_date") <= F.lit(last)) & (F.col("event_time") < F.lit(boundary))
+    )
+
+
 def run_stage(spark: SparkSession, args, boundary: datetime) -> dict:
     root = args.root.rstrip("/")
     if args.stage == "clean":
@@ -744,7 +768,7 @@ def run_stage(spark: SparkSession, args, boundary: datetime) -> dict:
             register_table(spark, "clean_documents", f"{root}/clean/documents", root)
         return clean_counts(raw, documents, boundary)
     if args.stage == "analytics":
-        clean = spark.read.parquet(f"{root}/clean/documents").filter(F.col("event_time") < F.lit(boundary))
+        clean = read_clean(spark, root, boundary)
         frames = run_analytics(spark, clean, args, args.run_id)
         counts = {}
         for name, frame in frames.items():
@@ -772,7 +796,7 @@ def run_stage(spark: SparkSession, args, boundary: datetime) -> dict:
         if not daily:
             raise ValueError("Publish requires at least one daily cell before T")
         dates = sorted({document["date"] for document in daily})
-        clean = spark.read.parquet(f"{root}/clean/documents").filter(F.col("event_time") < F.lit(boundary))
+        clean = read_clean(spark, root, boundary)
         scores = spark.read.parquet(f"{root}/curated/doc_scores")
         request_json(
             args.es_url,

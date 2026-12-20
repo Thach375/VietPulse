@@ -817,4 +817,3 @@ Cấu hình cuối cùng: Kafka giữ 3 bản với tối thiểu 2 bản đồn
 - Môi trường phát triển và hướng dẫn chạy: [README.md](../README.md)
 - Dựng cụm: [cluster-runbook.md](../infra/docs/cluster-runbook.md), [processing-runbook.md](../infra/docs/processing-runbook.md), [app-runbook.md](../infra/docs/app-runbook.md)
 - Khảo sát nguồn dữ liệu: [m1.5-nguon-du-lieu.md](m1.5-nguon-du-lieu.md)
-- Kế hoạch và tiến độ: [VietPulse-Plan-and-Tracker.md](../VietPulse-Plan-and-Tracker.md)

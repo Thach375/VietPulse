@@ -116,8 +116,9 @@ items:
         spark.sql.hive.metastore.jars: path
         spark.sql.hive.metastore.jars.path: file:///opt/hive-client/*
         spark.hadoop.hive.metastore.uris: thrift://hive-metastore.storage.svc:9083
-        # /clean, /curated, /scores tính lại được từ /raw. Bản sao thứ hai, commit v1 và nhiều phân vùng
+        # /clean và /curated tính lại được từ /raw. Bản sao thứ hai, commit v1 và nhiều phân vùng
         # đều đi qua ZeroTier cho từng file nhỏ, làm bước ghi mất hàng giờ.
+        # /scores tính lại rất lâu (khoảng 105 phút) nên jobs/batch.py nâng lên 2 bản sao sau khi ghi.
         spark.hadoop.dfs.replication: "1"
         spark.hadoop.mapreduce.fileoutputcommitter.algorithm.version: "2"
         spark.sql.shuffle.partitions: "4"

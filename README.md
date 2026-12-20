@@ -21,7 +21,7 @@ Kết quả của hai nhánh được gộp theo mốc T: MongoDB giữ các vie
 
 **Công nghệ chính:** Kafka · Spark (PySpark) · HDFS · MongoDB · Elasticsearch · PhoBERT · k3s · Prometheus, Grafana
 
-Kế hoạch chi tiết và tiến độ hằng tuần: [VietPulse-Plan-and-Tracker.md](VietPulse-Plan-and-Tracker.md)
+Báo cáo đầy đủ: [docs/BaoCao-VietPulse-final.pdf](docs/BaoCao-VietPulse-final.pdf)
 
 ## Cấu trúc repo
 

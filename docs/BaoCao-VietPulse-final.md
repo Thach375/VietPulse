@@ -4,7 +4,7 @@ Milestone project report · IT4043E Big Data Storage and Processing · Class 175
 
 **Final version, 20 December 2026** · Source code: <https://github.com/Thach375/VietPulse>
 
-| Member | Student ID | Responsibilities |
+| Member | Student ID | Assigned role |
 | --- | --- | --- |
 | Nguyễn Hoàng Thái (team lead) | 20235557 | NLP/ML, speed layer, API, cluster operations, code review, coordination |
 | Phạm Ngọc Thạch | 20235556 | k3s infrastructure, CI/CD, monitoring |
@@ -70,7 +70,7 @@ VietPulse aims to answer three questions:
 2. On which topics does the tone of the articles differ from the reaction of the readers?
 3. How does sentiment per topic and per source change over several months?
 
-Question 1 needs near-real-time results. Questions 2 and 3 need recomputation over the full history with the full model. These two needs lead to the two-branch architecture described in Chapters 2 and 3.
+Question 1 needs near-real-time results. Questions 2 and 3 need recomputation over the full history with the full article text. These two needs lead to the two-branch architecture described in Chapters 2 and 3.
 
 ## 1.2 Big Data Characteristics
 
@@ -149,7 +149,7 @@ Because VOZ is missing, "public opinion" in this report means **comments under n
 | --- | --- | --- | --- |
 | VnExpress and Tuoi Tre articles | RSS per category, then the article page | Title, summary, body, category, publication time | Every 15 minutes |
 | VnExpress and Tuoi Tre comments | Each site's JSON comment API | Text, time written, likes, parent comment, author (hashed) | Every 15 minutes, re-scanning articles published in the last 72 hours |
-| Historical data | Daily sitemaps of both sites | Same as the two rows above, since 1 May 2026 | One-off backfill |
+| Historical data | Daily listing pages (VnExpress), sitemaps (Tuoi Tre) | Same as the two rows above, since 1 May 2026 | One-off backfill |
 | VOZ forum | Page of trending threads | Thread title, post text | Survey phase only, stopped on Dec 12 |
 
 Every record, whatever its source, is wrapped in the same common envelope (Section 3.2): source type, record ID, event time, ingestion time, schema version, and a source-specific payload. The three samples in Tables 6–8 are real records; long text is shortened and times are in Vietnam time. The raw form of a record is shown in Appendix C.
@@ -222,7 +222,7 @@ Each characteristic below comes from the measurements in Section 2.1 or from inc
 
 *Consequence:* the real-time branch must choose a waiting threshold (watermark) based on measurements, and a full recomputation branch is still needed to cover what arrives after the threshold.
 
-**C3. Many duplicates.** Because comments are re-scanned many times, the same comment can be sent many times, and every crawler failure resends a whole round. Of 304,906 raw records, 47,911 (15.7%) are duplicates. *Consequence:* every write path must be idempotent (writing again gives the same result), and each document needs a stable identifier.
+**C3. Many duplicates.** Delivery is at least once: a failure between the Kafka acknowledgement and the crawler's own log sends a record again, and reloading historical data sends whole ranges again. Of 304,906 raw records, 47,911 (15.7%) are duplicates, most of them from reloading 40,000 historical records after a partial load (Lesson 9). *Consequence:* every write path must be idempotent (writing again gives the same result), and each document needs a stable identifier.
 
 **C4. Identifiers differ between sites.** VnExpress uses integers, while Tuoi Tre uses long numeric strings for articles and UUIDs for comments; the two sites can share numbers. *Consequence:* the document key must include the source type, the site name and the original ID.
 
@@ -343,7 +343,7 @@ The ingestion layer fetches data from the source sites and writes it to Kafka. T
 
 | | |
 | --- | --- |
-| **Input** | RSS feeds, article pages and comment APIs of VnExpress and Tuoi Tre; sitemaps for historical data |
+| **Input** | RSS feeds, article pages and comment APIs of VnExpress and Tuoi Tre; daily listing pages and sitemaps for historical data |
 | **Output** | Records in the common envelope, in 3 Kafka topics for new data (articles, comments, forum) and 1 topic for historical data |
 | **Purpose** | Bring data into the system through exactly one door, without loss, while respecting the source sites |
 
@@ -353,7 +353,7 @@ The ingestion layer fetches data from the source sites and writes it to Kafka. T
 
 **Respect for sources.** The crawler reads robots.txt, waits 3–5 seconds between requests, never changes its browser identity to get around blocks, and each site is crawled from a single machine only. When VOZ enabled bot protection, the team dropped the source instead of trying to get around it.
 
-**Historical data.** Articles and comments since 1 May 2026 were crawled separately from sitemaps and loaded into a separate Kafka topic. Only the raw archive job reads that topic, so the large volume of old data does not congest the speed layer.
+**Historical data.** Articles and comments since 1 May 2026 were crawled separately, from daily listing pages (VnExpress) and sitemaps (Tuoi Tre), and loaded into a separate Kafka topic. Only the raw archive job reads that topic, so the large volume of old data does not congest the speed layer.
 
 **Kafka [5].** The cluster has 3 brokers. Each partition has 3 replicas and requires at least 2 in-sync replicas to accept writes, so losing one broker does not stop writes. New data is retained for 7 days, historical data for 2 days and broken records for 14 days.
 
@@ -428,7 +428,7 @@ The batch consists of three steps run in sequence; each step runs only if the pr
 | **Output** | Clean zone: one shared document table with sentiment scores, plus bucketed article and comment tables |
 | **Purpose** | Turn raw data into trustworthy documents, one row per document |
 
-Rules, in order: validate the structure with exactly the same rules as the speed layer; drop replayed test records; deduplicate by document key, keeping the most recently collected version (which has the latest like count); normalize text with the shared library; score sentiment.
+Rules, in order: validate the structure with exactly the same rules as the speed layer; drop replayed test records; deduplicate by document key, keeping the most recently collected version; normalize text with the shared library; score sentiment.
 
 In the batch, articles are scored on the title, summary and body together. The text is split into at most 3 chunks of about 180 words, each chunk is scored, and the probabilities are averaged. The sentiment score is the positive probability minus the negative probability, ranging from −1 to +1, on the same scale as the speed layer.
 
@@ -1159,6 +1159,20 @@ The team's biggest lesson came from running a distributed system over a high-lat
 - **Analytical quality:** segment Vietnamese words before LDA; disambiguate entities with the same name.
 - **Data:** spread the crawl quota evenly across categories; add sources whose API terms allow long-term storage; switch to monthly partitions to reduce small files.
 
+## 6.4 Team Contributions
+
+Table 45 lists the main work completed by each member. The cover page gives each member's assigned role.
+
+**Table 45.** Main contributions of each member
+
+| Member | Area | Main contributions |
+| --- | --- | --- |
+| Nguyễn Hoàng Thái | Team lead, NLP/ML, batch, serving | System design, data contracts, code review and integration. Crawler library and VnExpress historical data. PhoBERT export to ONNX and the shared scoring library. Final version of the three batch steps: scoring, topic and entity tagging, press–public gap, LDA, PageRank and the T boundary. API, Streamlit dashboard and Grafana dashboard. Cluster operation (node 4), latency, fault-tolerance and reconciliation tests. Report. |
+| Phạm Ngọc Thạch | Platform, streaming | k3s foundation and the deployment of Kafka, HDFS, Hive Metastore, MongoDB, Elasticsearch and the Spark Operator. Container images and the release workflow. Raw archive job; deduplication and window queries of the speed layer. First version of the batch steps and the batch lock. Scheduled crawler publisher with durable state. Verification scripts, integration tests and runbooks. Hosting of node 1. |
+| Phạm Lê Minh Quang | Streaming | Record validation rules shared by both branches. Document query of the speed layer: normalization, Elasticsearch index and writes, dead-letter queue. Tests and documentation of this query. Demo scenario. Hosting of node 2. |
+| Đặng Xuân Đạt | Data processing, historical data | Comparison of HDFS and MinIO for long-term storage. Text normalization library used by both branches. Shortlist of sentiment models. Tuoi Tre historical data: crawler improvements, tests and the crawl itself. Hosting of node 3. |
+| Nguyễn Văn Thắng | Data ingestion, presentation | Survey of the news sources. Crawling of news data together with Nguyễn Hoàng Thái and Đặng Xuân Đạt. Slide plan, charts for the presentation and slides. |
+
 # References
 
 1. Trần Việt Trung. IT4043E Big Data Storage and Processing, Guidelines for Milestone Project. https://datalab.vn/teaching/it4043e-big-data-storage-and-processing
@@ -1178,9 +1192,9 @@ The team's biggest lesson came from running a distributed system over a high-lat
 
 # Appendix A · Spark Requirements Mapping
 
-Table 45 maps the 6 groups of Spark techniques in the course guideline to their implementation. The "Location" column gives files and functions; the "Evidence" column gives tests or measurements.
+Table 46 maps the 6 groups of Spark techniques in the course guideline to their implementation. The "Location" column gives files and functions; the "Evidence" column gives tests or measurements.
 
-**Table 45.** Spark techniques and their implementation
+**Table 46.** Spark techniques and their implementation
 
 | Group | Technique | Implementation | Location | Evidence |
 | --- | --- | --- | --- | --- |
@@ -1194,7 +1208,7 @@ Table 45 maps the 6 groups of Spark techniques in the course guideline to their 
 | 3. Join Operations | Sort-merge join on bucketed tables | Comments joined to articles on `article_key` | `write_source_tables`, `tag_documents` | `test_bucketed_article_comment_join_needs_no_shuffle` |
 | | Broadcast join | Entity type table | `entity_rank` | Plan shows `BroadcastHashJoin` |
 | | Anti join | Find documents without a score | `score_documents` | `test_scores_are_reused_on_rerun` |
-| 4. Performance Optimization | Partition pruning | Partitioned by `event_date` | `/clean`, `/curated` | |
+| 4. Performance Optimization | Partition pruning | Filter on `event_date`, the partition column | `jobs/batch.py`: `read_clean` | |
 | | Bucketing | `bucketBy(16, "article_key")`, Hive Metastore | `write_source_tables` | as in group 3 |
 | | Cache, checkpoint | `cache` for reused tables; `localCheckpoint` cuts the PageRank loop lineage | `jobs/batch.py` | |
 | | Execution plan | Plans with bucketing on and off (below) | | `docs/evidence/batch-perf.jsonl` |
@@ -1270,9 +1284,9 @@ docker compose exec spark spark-submit docker/spark-dev/smoke_test.py
 python -m crawlers.sample --out data/samples --interval 3   # test crawl
 ```
 
-**Building the k3s cluster**, following the runbooks in Table 46 in order:
+**Building the k3s cluster**, following the runbooks in Table 47 in order:
 
-**Table 46.** Runbooks for building the k3s cluster
+**Table 47.** Runbooks for building the k3s cluster
 
 | Step | Document |
 | --- | --- |
@@ -1284,9 +1298,9 @@ python -m crawlers.sample --out data/samples --interval 3   # test crawl
 
 Kubernetes manifests are in `k8s/` (shared configuration in `k8s/base`, overlay in `k8s/overlays/multi-node`). All component versions are in `infra/versions.yaml`. Each layer has a check script `infra/scripts/verify-*.sh`.
 
-**Raw evidence used in this report** is in the directory `docs/evidence/` (Table 47).
+**Raw evidence used in this report** is in the directory `docs/evidence/` (Table 48).
 
-**Table 47.** Evidence files
+**Table 48.** Evidence files
 
 | Content | File |
 | --- | --- |
@@ -1304,7 +1318,7 @@ Kubernetes manifests are in `k8s/` (shared configuration in `k8s/base`, overlay 
 
 The body of the report uses descriptive names. Tables 48–52 map them to the names used in the source code. The full data contracts are in `contracts/batch-serving.md` and `contracts/envelope.schema.json`.
 
-**Table 48.** Repository structure
+**Table 49.** Repository structure
 
 | Directory | Content |
 | --- | --- |
@@ -1317,7 +1331,7 @@ The body of the report uses descriptive names. Tables 48–52 map them to the na
 | `k8s/`, `infra/` | Manifests, cluster setup and check scripts, runbooks |
 | `tests/` | pytest test suite |
 
-**Table 49.** Envelope fields in the code
+**Table 50.** Envelope fields in the code
 
 | Name in the report | Field | Example |
 | --- | --- | --- |
@@ -1352,7 +1366,7 @@ Raw form of Sample 2 (Section 2.1):
 }
 ```
 
-**Table 50.** Jobs and Kafka topics in the code
+**Table 51.** Jobs and Kafka topics in the code
 
 | Name in the report | Name in the code |
 | --- | --- |
@@ -1363,9 +1377,9 @@ Raw form of Sample 2 (Section 2.1):
 | Historical-data topic | `raw.backfill` |
 | Dead-letter queue | `dlq.raw` (Kafka), `vp-dlq` (Elasticsearch) |
 
-The storage zones in Table 51 are relative to the root `hdfs://…/vietpulse`, set by the parameter `VP_DATA_ROOT`.
+The storage zones in Table 52 are relative to the root `hdfs://…/vietpulse`, set by the parameter `VP_DATA_ROOT`.
 
-**Table 51.** Storage zones on HDFS
+**Table 52.** Storage zones on HDFS
 
 | Name in the report | Path, tables | Replicas |
 | --- | --- | --- |
@@ -1374,7 +1388,7 @@ The storage zones in Table 51 are relative to the root `hdfs://…/vietpulse`, s
 | Clean data | `/clean/documents`; Hive tables `clean_articles`, `clean_comments` (16 buckets by `article_key`), `clean_forum_posts` | 1 |
 | Analytical results | `/curated`: `curated_doc_scores`, `curated_daily_source`, `curated_daily_topic`, `curated_daily_gap`, `curated_lda_topics`, `curated_entity_graph`, `curated_entity_rank` | 1 |
 
-**Table 52.** Serving-layer names in the code
+**Table 53.** Serving-layer names in the code
 
 | Name in the report | Name in the code |
 | --- | --- |

@@ -177,3 +177,13 @@ def test_crawler_receipt_must_match_real_kafka_value():
     changed["payload"]["title"] = "different"
     with pytest.raises(ValueError, match="differs"):
         CHECKS["validate_receipt"](logs, json.dumps(changed))
+
+
+def test_scheduled_crawlers_keep_the_polite_limits():
+    documents = yaml.safe_load((ROOT / "k8s/base/ingestion/crawlers.yaml").read_text(encoding="utf-8"))
+    jobs = {item["metadata"]["name"]: item for item in documents["items"] if item["kind"] == "CronJob"}
+    for name in ("news-articles", "news-comments"):
+        pod = jobs[name]["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+        args = pod["containers"][0]["args"]
+        assert args[args.index("--interval") + 1] == "3"
+        assert args[args.index("--candidate-limit") + 1] == "80"

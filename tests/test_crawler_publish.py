@@ -5,7 +5,7 @@ import pytest
 
 from common.envelope import make_envelope
 from crawlers import news
-from crawlers.publish import fetch_records, publish_records
+from crawlers.publish import fetch_records, main, publish_records
 
 
 class Message:
@@ -62,3 +62,9 @@ def test_comment_fetch_polls_newest_articles_first(monkeypatch):
     monkeypatch.setitem(news.COMMENT_FETCHERS, "vnexpress", lambda session, article_id: [article_id])
 
     assert list(fetch_records("news-comments", ["vnexpress"], 2, 1)) == ["moi", "vua"]
+
+
+def test_interval_below_three_seconds_is_refused(capsys):
+    with pytest.raises(SystemExit):
+        main(["--source", "news-comments", "--interval", "1"])
+    assert "at least three seconds" in capsys.readouterr().err

@@ -8,14 +8,14 @@ Dành cho Thắng (viết báo cáo 4 phần và slide, hạn trước 18/12/202
 
 | Nội dung | Nguồn trong repo |
 | --- | --- |
-| Bài toán, mục tiêu, phạm vi | `VietPulse-Plan-and-Tracker.md` mục 1 |
-| Kiến trúc Lambda, sơ đồ | mục 2 của bảng kế hoạch |
+| Bài toán, mục tiêu, phạm vi | chương 1 của [báo cáo final](BaoCao-VietPulse-final.md) |
+| Kiến trúc Lambda, sơ đồ | chương 3 của báo cáo final |
 | Nguồn dữ liệu, cách crawl lịch sự, bình luận đến muộn | `docs/m1.5-nguon-du-lieu.md`, `infra/docs/backfill.md` |
 | Hợp đồng dữ liệu, các bảng, MongoDB, Elasticsearch | `contracts/batch-serving.md` (đọc mục 0 trước: các điều chỉnh ngày 12/12) |
-| Speed layer: watermark, khử trùng, DLQ | bảng kế hoạch mục 4, `docs/m2.3-speed-sentiment.md` |
+| Speed layer: watermark, khử trùng, DLQ | mục 3.4 của báo cáo final, `docs/m2.3-speed-sentiment.md` |
 | Batch layer: PhoBERT, chủ đề, thực thể, LDA, khoảng cách báo chí và dư luận, PageRank | `contracts/batch-serving.md` mục 0, 6; `jobs/batch.py` (docstring đầu file) |
 | Triển khai: k3s 4 node qua ZeroTier, Strimzi, HDFS/Hive, MongoDB, ECK, Spark Operator | `infra/docs/session-1.md`, `infra/docs/processing-runbook.md` |
-| Các quyết định kiến trúc (ADR) | bảng kế hoạch mục 8 |
+| Các quyết định kiến trúc (ADR) | mục 2.3 và chương 3 của báo cáo final |
 | Đối chiếu yêu cầu Spark của guideline | `docs/m4.7-spark-requirements.md` |
 | Sự cố đã gặp, cho Lessons Learned | bảng "Khi có lỗi" trong `infra/docs/session-1.md`; VOZ chặn bot; GHCR chậm ở Việt Nam |
 

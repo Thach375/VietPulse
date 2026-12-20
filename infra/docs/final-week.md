@@ -100,4 +100,4 @@ Ngày dữ liệu theo giờ Việt Nam, nên chạy trọn ngày 16/12 rồi đ
 
 ## 19/12: tập demo
 
-Cả 4 máy bật trước khoảng 1 giờ. Tập 2 lần theo mục 7 của bảng kế hoạch, quay màn hình lần tốt nhất làm video dự phòng.
+Cả 4 máy bật trước khoảng 1 giờ. Tập 2 lần, quay màn hình lần tốt nhất làm video dự phòng.

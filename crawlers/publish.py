@@ -22,6 +22,10 @@ TOPICS = {
     "news_comment": "raw.news.comments",
     "voz_post": "raw.forum.posts",
 }
+# VnExpress từng chặn crawler ở giãn cách 1 giây; 3 giây thì không (docs/m1.5-nguon-du-lieu.md).
+MIN_INTERVAL_SECONDS = 3.0
+# 80 bài x 2 báo x 3 giây, cộng các trang RSS, vẫn xong trong hạn 15 phút của một lượt CronJob.
+CANDIDATES_PER_SITE = 80
 
 
 def fetch_records(source, sites, limit, interval):
@@ -97,8 +101,8 @@ def main(argv=None):
     parser.add_argument("--bootstrap-servers", default="vietpulse-kafka-bootstrap.messaging.svc:9092")
     parser.add_argument("--sites", default="vnexpress,tuoitre")
     parser.add_argument("--limit", type=int, default=100)
-    parser.add_argument("--candidate-limit", type=int, default=100)
-    parser.add_argument("--interval", type=float, default=1.0)
+    parser.add_argument("--candidate-limit", type=int, default=CANDIDATES_PER_SITE)
+    parser.add_argument("--interval", type=float, default=MIN_INTERVAL_SECONDS)
     parser.add_argument("--state-dir", type=Path, default=Path("/state"))
     parser.add_argument("--require-record", action="store_true")
     parser.add_argument("--print-receipt", action="store_true")
@@ -107,10 +111,10 @@ def main(argv=None):
     if (
         args.limit < 1
         or args.candidate_limit < 1
-        or args.interval < 1
+        or args.interval < MIN_INTERVAL_SECONDS
         or any(site not in news.SITES for site in sites)
     ):
-        parser.error("positive limits, known sites and an interval of at least one second are required")
+        parser.error("positive limits, known sites and an interval of at least three seconds are required")
     from confluent_kafka import Producer
 
     producer = Producer(

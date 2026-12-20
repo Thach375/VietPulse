@@ -1,6 +1,6 @@
 # Quy trình đóng góp
 
-Tài liệu này mô tả cách cả nhóm làm việc trên repo. Kế hoạch và bảng việc nằm ở [VietPulse-Plan-and-Tracker.md](VietPulse-Plan-and-Tracker.md).
+Tài liệu này mô tả cách cả nhóm làm việc trên repo.
 
 ## Cài môi trường
 
