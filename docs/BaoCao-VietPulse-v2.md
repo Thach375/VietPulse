@@ -1,16 +1,48 @@
 # VietPulse: Tracking Sentiment and Topics in Vietnamese News and Public Opinion
 
-Milestone project report · IT4043E Big Data Storage and Processing · Hanoi University of Science and Technology · Lecturer: Trần Việt Trung
+Milestone project report · IT4043E Big Data Storage and Processing · Class 175883 · Group 27 · Hanoi University of Science and Technology · Lecturer: Trần Việt Trung
 
 **Final version, 20 December 2026** · Source code: <https://github.com/Thach375/VietPulse>
 
 | Member | Student ID | Responsibilities |
 | --- | --- | --- |
-| Thái (team lead) | 20235557 | NLP/ML, code review, coordination; from Dec 12 also speed layer, API and cluster operations |
-| Thạch | 20235556 | k3s infrastructure, CI/CD, monitoring |
-| Quang | 20235554 | Streaming and serving |
-| Đạt | 20235485 | Batch processing and storage, Tuoi Tre historical backfill |
-| Thắng | 20235559 | Data ingestion; report and slides |
+| Nguyễn Hoàng Thái (team lead) | 20235557 | NLP/ML, code review, coordination; from Dec 12 also speed layer, API and cluster operations |
+| Phạm Ngọc Thạch | 20235556 | k3s infrastructure, CI/CD, monitoring |
+| Phạm Lê Minh Quang | 20235554 | Streaming and serving |
+| Đặng Xuân Đạt | 20235485 | Batch processing and storage, Tuoi Tre historical backfill |
+| Nguyễn Văn Thắng | 20235559 | Data ingestion; report and slides |
+
+## List of Abbreviations
+
+| Abbreviation | Meaning |
+| --- | --- |
+| ACL | Access Control List |
+| API | Application Programming Interface |
+| CI/CD | Continuous Integration / Continuous Delivery |
+| DLQ | Dead-Letter Queue |
+| DNS | Domain Name System |
+| ECK | Elastic Cloud on Kubernetes |
+| HDFS | Hadoop Distributed File System |
+| JSON | JavaScript Object Notation |
+| JVM | Java Virtual Machine |
+| KRaft | Kafka Raft, Kafka's built-in consensus mode without ZooKeeper |
+| LDA | Latent Dirichlet Allocation |
+| ML | Machine Learning |
+| MSS | Maximum Segment Size (TCP) |
+| NLP | Natural Language Processing |
+| NoSQL | Non-relational database |
+| ONNX | Open Neural Network Exchange |
+| RSS | Really Simple Syndication |
+| RT | Real-time |
+| SHA-256 | Secure Hash Algorithm, 256-bit digest |
+| TCP | Transmission Control Protocol |
+| TLS | Transport Layer Security |
+| UDAF | User-Defined Aggregate Function |
+| UDF | User-Defined Function |
+| UTC | Coordinated Universal Time |
+| UUID | Universally Unique Identifier |
+| VM | Virtual Machine |
+| VOZ | A large Vietnamese online forum (voz.vn) |
 
 ## Abstract
 
@@ -19,12 +51,12 @@ VietPulse collects news articles and reader comments from VnExpress and Tuoi Tre
 Key results:
 
 - **Data:** 250,530 documents after cleaning (47,673 articles and 202,857 comments), covering 232 days from 1 May to 18 December 2026.
-- **Latency:** from the moment a record enters Kafka to the moment it appears on the dashboard, median 90 seconds and maximum 135 seconds, against a target of under 5 minutes.
+- **Latency:** from the moment a record enters Kafka to the moment the API returns it, median 90 seconds and maximum 135 seconds, against a target of under 5 minutes.
 - **Consistency between branches:** on 18 December the real-time branch counted 1,588 of the 1,594 documents counted by the batch branch (0.38% missing), and each of the 6 missing documents is explained.
 - **Operations:** both streaming jobs ran for 24 hours without a restart, although one node lost its connection 4 times in that period, the longest outage lasting 40 minutes.
 - **Analysis:** over the 7 days from 12 to 18 December, comments were more negative than articles on all 20 topics shown on the dashboard.
 
-Two original goals were not met: a volume of several million records and the VOZ forum as a source (Section 6.2).
+Two original goals were not met: a volume of several million records and the VOZ forum as a source. A third, the automatic nightly batch, was met only in part: the chain finishes in 26 minutes but is still started by hand (Section 6.2).
 
 # 1. Problem Definition
 
@@ -42,6 +74,10 @@ Question 1 needs near-real-time results. Questions 2 and 3 need recomputation ov
 
 ## 1.2 Big Data Characteristics
 
+Table 1 shows how the four classic Big Data characteristics appear in this project.
+
+**Table 1.** Big Data characteristics of the project
+
 | Characteristic | How it appears in the project |
 | --- | --- |
 | Velocity | New articles and comments arrive continuously, about 1,100 documents per day on average; users need results within minutes, not the next morning |
@@ -53,7 +89,9 @@ By raw size alone, 250 thousand documents could be processed on a single machine
 
 ## 1.3 Technical Requirements
 
-**Functional requirements.** The system must provide:
+**Functional requirements.** The system must provide the five functions in Table 2.
+
+**Table 2.** Functional requirements
 
 | ID | Function | Answers question |
 | --- | --- | --- |
@@ -63,9 +101,11 @@ By raw size alone, 250 thousand documents could be processed on a single machine
 | F4 | Sentiment gap between press and readers for each topic | 2 |
 | F5 | Unsupervised topic discovery and an entity co-occurrence graph | 3 |
 
-**Technology requirements of the course.** Lambda or Kappa architecture; processing with Apache Spark; distributed storage on HDFS; Kafka as the message queue; a NoSQL database; deployment on Kubernetes; coverage of all 6 groups of Spark techniques (complex aggregations, advanced transformations, joins, performance optimization, streaming, advanced analytics).
+**Technology requirements of the course [1].** Lambda or Kappa architecture; processing with Apache Spark; distributed storage on HDFS; Kafka as the message queue; a NoSQL database; deployment on Kubernetes; coverage of all 6 groups of Spark techniques (complex aggregations, advanced transformations, joins, performance optimization, streaming, advanced analytics).
 
-**Non-functional requirements and metrics.** The metrics below were set at the start of the project and are used again for evaluation in Chapter 5 and Section 6.2:
+**Non-functional requirements and metrics.** Table 3 lists eight requirements. The targets for R1, R2, R5 and R6 come from the success criteria in the project plan; the other four were derived from the design and the scope. All eight are used again for evaluation in Chapter 5 and Section 6.2.
+
+**Table 3.** Non-functional requirements and metrics
 
 | ID | Requirement | Metric | Target |
 | --- | --- | --- | --- |
@@ -82,9 +122,11 @@ By raw size alone, 250 thousand documents could be processed on a single machine
 
 **In scope:** news articles and comments, including historical data; speed, batch and serving layers; dashboards; deployment and monitoring on k3s.
 
-**Out of scope:** training a language model from scratch (the team uses an already fine-tuned PhoBERT); an end-user application with login and permissions; deployment on a paid cloud.
+**Out of scope:** training a language model from scratch (the team uses an already fine-tuned PhoBERT); measuring the accuracy of that model on this data, because the project focuses on processing and storing large data; an end-user application with login and permissions; deployment on a paid cloud.
 
-The scope changed during the project as follows:
+The scope changed four times during the project (Table 4).
+
+**Table 4.** Scope changes during the project
 
 | Change | Reason |
 | --- | --- |
@@ -99,7 +141,9 @@ Because VOZ is missing, "public opinion" in this report means **comments under n
 
 ## 2.1 Data Sources and Record Samples
 
-**Source survey.** In October 2026 the team test-crawled 14 news sites and the VOZ forum. 12 sites returned articles through RSS or sitemaps; 2 were excluded because they block bots or return no articles. Only VnExpress and Tuoi Tre have a readable comment API, so these two were chosen as the main sources.
+**Source survey.** In October 2026 the team test-crawled 14 news sites and the VOZ forum. 12 sites returned articles through RSS or sitemaps; 2 were excluded because they block bots or return no articles. Only VnExpress and Tuoi Tre have a readable comment API, so these two were chosen as the main sources (Table 5).
+
+**Table 5.** Data sources and access methods
 
 | Source | Access method | Content | Frequency |
 | --- | --- | --- | --- |
@@ -108,9 +152,9 @@ Because VOZ is missing, "public opinion" in this report means **comments under n
 | Historical data | Daily sitemaps of both sites | Same as the two rows above, since 1 May 2026 | One-off backfill |
 | VOZ forum | Page of trending threads | Thread title, post text | Survey phase only, stopped on Dec 12 |
 
-Every record, whatever its source, is wrapped in the same common envelope (Section 3.2): source type, record ID, event time, ingestion time, schema version, and a source-specific payload. The three samples below are real records; long text is shortened and times are in Vietnam time. The raw form of a record is shown in Appendix C.
+Every record, whatever its source, is wrapped in the same common envelope (Section 3.2): source type, record ID, event time, ingestion time, schema version, and a source-specific payload. The three samples in Tables 6–8 are real records; long text is shortened and times are in Vietnam time. The raw form of a record is shown in Appendix C.
 
-**Sample 1: article (VnExpress)**
+**Table 6.** Sample record 1: article (VnExpress)
 
 | Attribute | Value |
 | --- | --- |
@@ -123,7 +167,7 @@ Every record, whatever its source, is wrapped in the same common envelope (Secti
 | Summary | Cục Cảnh sát giao thông dự kiến người vi phạm có thể nhận thông báo, xác nhận lỗi và nộp phạt qua ứng dụng VNeTraffic… |
 | Body | Cục Cảnh sát giao thông (Bộ Công an) vừa xây dựng mô hình xử lý vi phạm giao thông hoàn toàn trên môi trường điện tử… |
 
-**Sample 2: comment (Tuoi Tre)**
+**Table 7.** Sample record 2: comment (Tuoi Tre)
 
 | Attribute | Value |
 | --- | --- |
@@ -136,7 +180,7 @@ Every record, whatever its source, is wrapped in the same common envelope (Secti
 | Author | 5b7ff6f935f5f449 (hash; no name is stored) |
 | Likes | 0 |
 
-**Sample 3: forum post (VOZ, survey phase only)**
+**Table 8.** Sample record 3: forum post (VOZ, survey phase only)
 
 | Attribute | Value |
 | --- | --- |
@@ -147,7 +191,9 @@ Every record, whatever its source, is wrapped in the same common envelope (Secti
 | Text | Toà thị chính chìm trong biển lửa, bạo lực lan khắp nước Pháp. Đụng độ bạo lực, hỏa hoạn và cướp phá… |
 | Author | 8f2c9cf08fa70e4e (hash) |
 
-**Statistics per source.** Counts are over the cleaned data up to 18 December 2026. Rows marked (*) were measured on the October test crawl of 209 articles and 3,874 comments.
+**Statistics per source.** Table 9 gives the statistics. Counts are over the cleaned data up to 18 December 2026. Rows marked (*) were measured on the October test crawl of 209 articles and 3,874 comments.
+
+**Table 9.** Statistics per source
 
 | Metric | VnExpress | Tuoi Tre | Total |
 | --- | ---: | ---: | ---: |
@@ -171,7 +217,7 @@ Each characteristic below comes from the measurements in Section 2.1 or from inc
 
 **C2. Comments arrive late, sometimes very late.** There are two kinds of lateness:
 
-- Late relative to the article: comments keep appearing up to 3–6 days after publication (table in Section 2.1). The crawler therefore has to re-scan each article's comments for 72 hours.
+- Late relative to the article: comments keep appearing up to 3–6 days after publication (Table 9). The crawler therefore has to re-scan each article's comments for 72 hours.
 - Late relative to when they were written: Tuoi Tre moderates comments before showing them. Counting both moderation and the wait for the next crawl, among 490 Tuoi Tre comments on 24 October, 16.7% reached the system more than 2 hours late and 2.2% more than 6 hours late.
 
 *Consequence:* the real-time branch must choose a waiting threshold (watermark) based on measurements, and a full recomputation branch is still needed to cover what arrives after the threshold.
@@ -180,7 +226,7 @@ Each characteristic below comes from the measurements in Section 2.1 or from inc
 
 **C4. Identifiers differ between sites.** VnExpress uses integers, while Tuoi Tre uses long numeric strings for articles and UUIDs for comments; the two sites can share numbers. *Consequence:* the document key must include the source type, the site name and the original ID.
 
-**C5. Vietnamese text and uneven lengths.** The median article body is 600–750 words, much longer than PhoBERT's 256-token limit, while a comment is about 110 characters. In the first test crawl, some Tuoi Tre titles had broken characters because the RSS feed was decoded with the wrong encoding. Vietnamese is also not word-segmented, so word-based algorithms such as LDA must work on syllables. *Consequence:* articles must be split into chunks for scoring; text normalization must be shared by both branches; tests must use Vietnamese sentences with diacritics.
+**C5. Vietnamese text and uneven lengths.** The median article body is 600–750 words, much longer than PhoBERT's 256-token limit, while a comment is about 110 characters. In the first test crawl, some Tuoi Tre titles had broken characters, most likely because the RSS feed was decoded with the wrong encoding. Vietnamese is also not word-segmented, so word-based algorithms such as LDA must work on syllables. *Consequence:* articles must be split into chunks for scoring; text normalization must be shared by both branches; tests must use Vietnamese sentences with diacritics.
 
 **C6. Sentiment scoring is expensive.** The light PhoBERT model scores about 24 documents per second on one CPU thread. Re-scoring all 226 thousand documents takes about 105 minutes. *Consequence:* the real-time branch scores only the short part of each article (the summary); the batch branch must store the scores it has computed so they are not recomputed.
 
@@ -194,7 +240,9 @@ Each characteristic below comes from the measurements in Section 2.1 or from inc
 
 ## 2.3 Pipeline Solution
 
-The table below maps each challenge to the corresponding design choice. Chapter 3 describes each layer in detail.
+Table 10 maps each challenge to the corresponding design choice. Chapter 3 describes each layer in detail.
+
+**Table 10.** Challenges and the corresponding design choices
 
 | Challenge | Design choice | Layer |
 | --- | --- | --- |
@@ -209,7 +257,7 @@ The table below maps each challenge to the corresponding design choice. Chapter 
 | C9 personal data | User IDs hashed inside the crawler | Ingestion |
 | C10 recomputability | Every record stored unchanged on HDFS as the master dataset | Batch |
 
-**Why Lambda rather than Kappa.** Kappa handles everything in one streaming branch and replays the log when recomputation is needed. Lambda fits this problem better for three reasons:
+**Why Lambda rather than Kappa.** Kappa [3] handles everything in one streaming branch and replays the log when recomputation is needed. Lambda [2] fits this problem better for three reasons:
 
 1. Comments arrive up to several days late. For a streaming branch to count them correctly it would have to hold state for days, which costs a lot of memory. A batch that re-reads all data counts them naturally.
 2. LDA and PageRank need many days of data at once, which does not suit stream processing.
@@ -221,7 +269,13 @@ The price of Lambda is keeping two branches consistent. The team handles this by
 
 ## 3.1 Architecture Overview
 
-![The VietPulse Lambda architecture. The orange branch is the speed layer; the green branch is the batch layer.](figures/fig-architecture.png)
+Figure 1 shows the whole system, from the news sites on the left to the dashboards on the right.
+
+![](figures/fig-architecture.png)
+
+**Figure 1.** VietPulse Lambda architecture
+
+*Dashed arrows belong to the speed branch; solid arrows belong to the batch branch and the other flows.*
 
 Kafka is the single entry point. From Kafka, data follows two branches:
 
@@ -230,7 +284,9 @@ Kafka is the single entry point. From Kafka, data follows two branches:
 
 A second streaming job, separate from the speed layer, writes every record from Kafka to HDFS unchanged. The batch therefore always has the full original data to recompute from scratch, including the records the speed layer skips.
 
-The **T boundary** joins the two branches: before T the system uses batch numbers, after T it uses speed-layer numbers (Section 3.6).
+The **T boundary** joins the two branches: before T the system uses batch numbers, after T it uses speed-layer numbers (Section 3.6). Table 11 lists the components and their versions.
+
+**Table 11.** Components, technologies and roles
 
 | Component | Technology and version | Role |
 | --- | --- | --- |
@@ -249,7 +305,9 @@ The **T boundary** joins the two branches: before T the system uses batch number
 
 The components were written in parallel by different people. To make them fit together, the team agreed on **data contracts** before writing code: every interface between two components has a fixed structure, key and owner. Changing a contract requires agreement from both sides.
 
-**Common envelope for every Kafka record.** Each record has 6 parts:
+**Common envelope for every Kafka record.** Each record has 6 parts (Table 12).
+
+**Table 12.** Parts of the common record envelope
 
 | Part | Meaning |
 | --- | --- |
@@ -264,7 +322,9 @@ The **document key** combines the source type and the record ID, for example "ar
 
 **Time convention.** All timestamps are stored in UTC. The "day" of a document is its day in Vietnam time, because users read the dashboard in Vietnam time.
 
-**Storage zones.** Data moves through four zones, each with a defined writer:
+**Storage zones.** Data moves through four zones, each with a defined writer (Table 13).
+
+**Table 13.** Storage zones
 
 | Zone | Content | Writer | Properties |
 | --- | --- | --- | --- |
@@ -276,6 +336,10 @@ The **document key** combines the source type and the record ID, for example "ar
 Concrete table names, column names and paths are listed in Appendix C.
 
 ## 3.3 Ingestion Layer
+
+The ingestion layer fetches data from the source sites and writes it to Kafka. Table 14 summarizes it.
+
+**Table 14.** Ingestion layer: input, output and purpose
 
 | | |
 | --- | --- |
@@ -291,13 +355,15 @@ Concrete table names, column names and paths are listed in Appendix C.
 
 **Historical data.** Articles and comments since 1 May 2026 were crawled separately from sitemaps and loaded into a separate Kafka topic. Only the raw archive job reads that topic, so the large volume of old data does not congest the speed layer.
 
-**Kafka.** The cluster has 3 brokers. Each partition has 3 replicas and requires at least 2 in-sync replicas to accept writes, so losing one broker does not stop writes. New data is retained for 7 days, historical data for 2 days and broken records for 14 days.
+**Kafka [5].** The cluster has 3 brokers. Each partition has 3 replicas and requires at least 2 in-sync replicas to accept writes, so losing one broker does not stop writes. New data is retained for 7 days, historical data for 2 days and broken records for 14 days.
 
 ## 3.4 Speed Layer
 
-The speed layer consists of two continuously running Spark Structured Streaming jobs that read the same Kafka topics.
+The speed layer consists of two continuously running Spark Structured Streaming [4] jobs that read the same Kafka topics.
 
-**Raw archive job**
+**Raw archive job** (Table 15)
+
+**Table 15.** Raw archive job: input, output and purpose
 
 | | |
 | --- | --- |
@@ -307,7 +373,9 @@ The speed layer consists of two continuously running Spark Structured Streaming 
 
 The job writes every 10 minutes in append mode. Thanks to HDFS checkpoints and Spark's logged file sink, every record is written exactly once even when the job restarts.
 
-**Real-time sentiment job**
+**Real-time sentiment job** (Table 16)
+
+**Table 16.** Real-time sentiment job: input, output and purpose
 
 | | |
 | --- | --- |
@@ -328,13 +396,15 @@ Four key decisions in the speed layer:
 - **Absolute values.** On each update, the window query overwrites the current value of the cell instead of adding to it. If a micro-batch is re-run after a failure, nothing is counted twice.
 - **Deduplication and windowing as separate queries.** Spark 4.0.4 does not allow chaining these two stateful operators in one query in update mode.
 
-**Model.** The speed layer uses an int8-quantized PhoBERT run with ONNX Runtime inside a Spark UDF. The model is 136 MB and scores about 24 documents per second on one CPU thread, with a median of 30 ms per document. For articles, the speed layer scores only the summary to keep latency low.
+**Model.** The speed layer uses an int8-quantized version of a PhoBERT [7] model fine-tuned for Vietnamese sentiment [8], run with ONNX Runtime inside a Spark UDF. The model is 136 MB and scores about 24 documents per second on one CPU thread, with a median of 30 ms per document. For articles, the speed layer scores only the summary to keep latency low.
 
 ## 3.5 Batch Layer
 
 The batch consists of three steps run in sequence; each step runs only if the previous one succeeded. Every run re-reads **all** raw data, so late records are counted no matter how late they are, and the system does not need to remember how far the previous run got.
 
-**Step 1: cleaning**
+**Step 1: cleaning** (Table 17)
+
+**Table 17.** Batch step 1, cleaning: input, output and purpose
 
 | | |
 | --- | --- |
@@ -348,7 +418,9 @@ In the batch, articles are scored on the title, summary and body together. The t
 
 Computed scores are stored in a separate table keyed by the SHA-256 hash of the document key, the scored text and the model name. On each run an anti join finds the documents without a score, and only those are scored. When the model changes, the key changes too, so every document is re-scored automatically (Lesson 2).
 
-**Step 2: analytics**
+**Step 2: analytics** (Table 18)
+
+**Table 18.** Batch step 2, analytics: input, output and purpose
 
 | | |
 | --- | --- |
@@ -358,10 +430,12 @@ Computed scores are stored in a separate table keyed by the SHA-256 hash of the 
 
 - **Topic and entity tagging** matches dictionary aliases against normalized text. A comment inherits the topics of its parent article, plus any topics matched in its own text. The comment–article join runs on two tables bucketed by article ID.
 - **Press–public gap** for each topic and day: mean comment score minus mean article score, computed with a pivot over source groups. Only rows with at least 1 article and 5 comments are kept.
-- **LDA** (Spark MLlib) discovers 20 topics without labels, over syllables and syllable pairs, with stop words removed and a 5,000-term vocabulary.
-- **Entity graph:** two entities are linked when they appear in the same document; the edge weight is the number of documents. PageRank runs on a 7-day graph for 15 iterations, using the same formula as GraphFrames.
+- **LDA** [9] (Spark MLlib) discovers 20 topics without labels, over syllables and syllable pairs, with stop words removed and a 5,000-term vocabulary.
+- **Entity graph:** two entities are linked when they appear in the same document; the edge weight is the number of documents. PageRank [10] runs on a 7-day graph for 15 iterations, using the same formula as GraphFrames.
 
-**Step 3: publishing**
+**Step 3: publishing** (Table 19)
+
+**Table 19.** Batch step 3, publishing: input, output and purpose
 
 | | |
 | --- | --- |
@@ -371,11 +445,15 @@ Computed scores are stored in a separate table keyed by the SHA-256 hash of the 
 
 The official version of each document (full-text score, topics and entities) overwrites the speed layer's provisional version in Elasticsearch. The speed layer may not overwrite a document that already has an official version.
 
-**Storage layout.** All tables use Snappy-compressed Parquet and are partitioned by day. The article and comment tables are bucketed into 16 buckets by article ID and registered in the Hive Metastore, so joining them needs no shuffle. The HDFS replication factor depends on the value of the data: raw data and the score table (impossible or very expensive to recompute) keep 2 replicas; clean data and analytical results (recomputable) keep 1 replica (Lesson 4).
+**Storage layout.** All tables use Snappy-compressed Parquet and are partitioned by day. The article and comment tables are bucketed into 16 buckets by article ID and registered in the Hive Metastore, so joining them needs no shuffle. The HDFS [6] replication factor depends on the value of the data: raw data and the score table (impossible or very expensive to recompute) keep 2 replicas; clean data and analytical results (recomputable) keep 1 replica (Lesson 4).
 
 The detailed mapping to the 6 groups of Spark techniques required by the course is in Appendix A.
 
 ## 3.6 Serving Layer and the T Boundary
+
+The serving layer stores the results of both branches and presents them as one. Table 20 summarizes it.
+
+**Table 20.** Serving layer: input, output and purpose
 
 | | |
 | --- | --- |
@@ -387,25 +465,43 @@ The detailed mapping to the 6 groups of Spark techniques required by the course 
 
 **Elasticsearch** stores all articles and comments for full-text search and serves as the data source for Kibana. If it is lost, it can be rebuilt from the clean zone on HDFS.
 
-**The T boundary.** When the batch has finished processing a day, T moves to 00:00 (Vietnam time) of the next day. To build a timeline, the API takes batch numbers before T and sums the real-time windows after T.
+**The T boundary.** When the batch has finished processing a day, T moves to 00:00 (Vietnam time) of the next day. To build a timeline, the API takes batch numbers before T and sums the real-time windows after T (Figure 2).
 
-![How the API merges the two branches at the T boundary.](figures/fig-t-boundary.png)
+![](figures/fig-t-boundary.png)
 
-Three writes, namely storing the batch's daily counts, deleting the real-time windows before T and moving T, are wrapped in **a single MongoDB transaction**. If any of them fails, none of them takes effect; T stays where it was and the dashboard keeps using real-time numbers. As a result, a document is never counted on both sides of T, nor on neither side.
+**Figure 2.** Merging the two branches at the T boundary
+
+Three writes, namely storing the batch's daily counts, deleting the real-time windows before T and moving T, are wrapped in **a single MongoDB transaction** [11]. If any of them fails, none of them takes effect; T stays where it was and the dashboard keeps using real-time numbers. As a result, a document is never counted on both sides of T, nor on neither side.
 
 Only the timeline per source and site is merged at T. The topic, entity, gap, LDA and graph views come from the batch only, because they need full-text scores and several days of data.
 
-![The timeline page on the morning of 19 December. Columns from 6 to 18 December come from the batch; the 19 December column comes from the real-time branch. The 13 December column is low because the cluster was shut down that day, not because public interest dropped.](evidence/dashboard-k3s-timeline.png)
+The Streamlit dashboard has four pages: timeline (Figure 3), trending topics, press versus public, and search. Kibana is used for data exploration and for inspecting broken records.
 
-The Streamlit dashboard has four pages: timeline, trending topics, press versus public, and search. Kibana is used for data exploration and for inspecting broken records.
+![](figures/shot-timeline.png)
+
+**Figure 3.** Timeline page of the dashboard on the morning of 19 December 2026
+
+*Red, grey and blue are negative, neutral and positive documents; the line is the mean score. Columns from 6 to 18 December come from the batch; the 19 December column (RT) comes from the real-time branch. The 13 December column is low most likely because the cluster was off for much of that day and collected little, not because public interest dropped. Labels were translated from Vietnamese for this report; the data is unchanged.*
+
+Figure 4 shows the search page. A keyword query runs over articles and comments of both branches, can be filtered by source and sentiment, and returns the number of matches per sentiment label.
+
+![](figures/shot-search.png)
+
+**Figure 4.** Search page of the dashboard, results for "học sinh" (pupils)
+
+*Each result shows its source, site, time, sentiment label and score. Labels were translated from Vietnamese for this report; the data is unchanged.*
 
 # 4. Deployment
 
 ## 4.1 Physical Architecture
 
-The cluster consists of 4 personal machines owned by team members, in different locations, connected by a ZeroTier virtual network. The latency between two machines is about 150 ms. This is the biggest difference from a data-centre cluster, and the root of many of the lessons in Section 6.1.
+The cluster consists of 4 personal machines owned by team members, in different locations, connected by a ZeroTier virtual network. The latency between two machines is about 150 ms. This is the biggest difference from a data-centre cluster, and the root of many of the lessons in Section 6.1. Figure 5 and Table 21 show what runs on each machine.
 
-![Placement of components on the 4 nodes.](figures/fig-physical.png)
+![](figures/fig-physical.png)
+
+**Figure 5.** Placement of components on the four nodes
+
+**Table 21.** Cluster nodes and the components they run
 
 | Node | CPU, RAM | Role | Main components |
 | --- | --- | --- | --- |
@@ -421,13 +517,15 @@ The placement follows two principles learned from repeated measurements (Lesson 
 
 ## 4.2 Deployment Mechanism
 
-**Platform.** k3s is a lightweight Kubernetes distribution that can join personal machines into a cluster while keeping the full Kubernetes API. Components are grouped into namespaces by layer: ingestion, messaging, storage, processing, serving and monitoring.
+**Platform.** k3s [13] is a lightweight Kubernetes distribution that can join personal machines into a cluster while keeping the full Kubernetes API. Components are grouped into namespaces by layer: ingestion, messaging, storage, processing, serving and monitoring.
 
-**Stateful services managed by operators:**
+**Stateful services** are managed by Kubernetes operators or StatefulSets (Table 22).
+
+**Table 22.** Deployment method of each stateful service
 
 | Component | Deployment method |
 | --- | --- |
-| Kafka | Strimzi operator, KRaft mode |
+| Kafka | Strimzi operator [12], KRaft mode |
 | Spark | Spark Operator; each job is a Kubernetes resource, with driver and executors as separate pods |
 | Elasticsearch, Kibana | ECK operator |
 | MongoDB | MongoDB Kubernetes Operator, run as a replica set so that transactions are available |
@@ -438,7 +536,9 @@ The placement follows two principles learned from repeated measurements (Lesson 
 
 **Images and CI/CD.** GitHub Actions builds 3 images: Spark (with libraries, the PhoBERT model and the dictionaries), the crawler and the application. The cluster pulls images by digest, so every node runs exactly the same build. Every pull request must pass formatting checks, linting and the full test suite.
 
-**Environment-specific configuration.** The same source code runs in two environments:
+**Environment-specific configuration.** The same source code runs in two environments (Table 23).
+
+**Table 23.** Development machine and cluster compared
 
 | | Development machine | Cluster |
 | --- | --- | --- |
@@ -454,9 +554,13 @@ The code contains no hard-coded addresses: storage paths and Kafka and MongoDB a
 
 ## 4.3 Monitoring and Operations
 
-**Metrics.** Prometheus scrapes metrics every 30 seconds from the Spark drivers, the Kafka exporter, node exporter and kube-state-metrics, and keeps them for 5 days. The Grafana dashboard has 10 panels: broker count, under-replicated partitions, ready nodes, pod restarts, record rate into Kafka, micro-batch duration and throughput, and CPU and RAM per node.
+**Metrics.** Prometheus scrapes metrics every 30 seconds from the Spark drivers, the Kafka exporter, node exporter and kube-state-metrics, and keeps them for 5 days. The Grafana dashboard (Figure 6) has 10 panels: broker count, under-replicated partitions, ready nodes, pod restarts, record rate into Kafka, micro-batch duration and throughput, and CPU and RAM per node.
 
-![The cluster's Grafana dashboard.](evidence/grafana-k3s.png)
+![](figures/shot-grafana.png)
+
+**Figure 6.** Grafana dashboard of the cluster
+
+*Captured on the evening of 13 December, after the cluster had been started again. Labels were translated from Vietnamese for this report; the data is unchanged.*
 
 **Periodic health checks.** For the 24-hour continuous run, the team added a script that runs every 2 minutes and checks node state, brokers, HDFS, both streaming jobs, the API, and **micro-batches that have been open for too long without completing**. The last check was added after discovering that a job can hang while still reporting that it is running (Lesson 7).
 
@@ -472,7 +576,9 @@ The code contains no hard-coded addresses: storage paths and Kafka and MongoDB a
 
 This section evaluates requirements R3 (no double counting) and R4 (consistency between branches).
 
-**Real-time versus batch, 18 December**
+**Real-time versus batch.** Table 24 compares the document counts of the two branches for 18 December.
+
+**Table 24.** Real-time and batch document counts for 18 December 2026
 
 | Source | Real-time | Batch | Missing |
 | --- | ---: | ---: | ---: |
@@ -486,7 +592,9 @@ All 6 missing comments are explained: they were written between 00:30 and 01:26 
 
 Article counts match exactly, but **article sentiment labels differ** between the branches. For example, Tuoi Tre has 17 negative articles in real time but only 1 in the batch. This difference is by design: the speed layer scores only the summary, the batch scores the whole article. For comments both branches score the same text, so VnExpress matches in both counts and labels.
 
-**Edge cases.** A replay script pushed 2,145 records into Kafka in under a second and then counted the outputs:
+**Edge cases.** A replay script pushed 2,145 records into Kafka in one run and then counted the outputs (Table 25).
+
+**Table 25.** Edge-case replay results on the cluster
 
 | Scenario | Sent | Result on the cluster | As expected |
 | --- | ---: | --- | --- |
@@ -498,14 +606,18 @@ Article counts match exactly, but **article sentiment labels differ** between th
 
 ## 5.2 Performance and Reliability
 
-**Latency (R1).** Measured from sending to Kafka until the API returns the record, 20 samples on the cluster on 12 December, none lost:
+**Latency (R1).** Measured from sending to Kafka until the API returns the record, 20 samples on the cluster on 12 December, none lost (Table 26).
+
+**Table 26.** Latency from Kafka to the API
 
 | Path | Median | p95 | Maximum |
 | --- | ---: | ---: | ---: |
 | Search (Elasticsearch) | 61 s | 97 s | 114 s |
 | Timeline (MongoDB) | 90 s | 133 s | 135 s |
 
-**Batch duration (R5)** on all data up to 18 December:
+**Batch duration (R5).** Table 27 gives the duration of each step on all data up to 18 December.
+
+**Table 27.** Duration of each batch step
 
 | Step | Duration |
 | --- | ---: |
@@ -514,9 +626,11 @@ Article counts match exactly, but **article sentiment labels differ** between th
 | Publishing | 284 s |
 | **Whole chain** | **about 26 minutes** |
 
-The cleaning step removes 47,911 duplicates, 6,444 replayed test records and 21 malformed records.
+The total includes the gaps between steps. The cleaning step removes 47,911 duplicates, 6,444 replayed test records and 21 malformed records.
 
-**Which optimizations actually helped**
+**Optimizations.** Table 28 shows which changes actually helped.
+
+**Table 28.** Measured effect of each optimization
 
 | Change | Before | After | Note |
 | --- | ---: | ---: | --- |
@@ -527,15 +641,26 @@ The cleaning step removes 47,911 duplicates, 6,444 replayed test records and 21 
 
 Bucketing removes two shuffle stages from the execution plan (Appendix A) but does not make the job faster at this scale. Lesson 6 discusses why.
 
-**Fault tolerance (R2).** Planned test on 12 December: the Spark driver and one Kafka broker were deleted while data was being sent, 2,145 records per run. Both recovered in about 29 seconds; across 2 runs no record was lost or duplicated.
+**Fault tolerance (R2).** Planned test on 12 December, 2 runs of 2,145 records each. No record was lost or duplicated in either run.
 
-Real incident on 18 December: node 2 was completely offline for 40 minutes, from 19:46 to 20:26.
+- **Run 1:** node 3 happened to lose its network just before the Spark driver and one Kafka broker were deleted. Only one of the three Kafka controllers was left, so Kafka accepted no writes for about 10 minutes. When node 3 came back, Kafka and both streaming jobs recovered without manual work.
+- **Run 2:** with all nodes healthy, the Spark driver and one broker were deleted while data was being sent. Writes continued on the other two brokers, and both deleted components recovered in about 29 seconds.
 
-![Grafana from 18:45 to 21:30 on 18 December. Broker and ready-node counts drop and recover; Kafka keeps accepting records throughout. The slowest micro-batch took about 8 minutes, around 20:00.](evidence/node2-mat-ket-noi/grafana-k3s.png)
+Kafka therefore tolerates the loss of one machine, but not of two at the same time.
+
+Real incident on 18 December: node 2 was completely offline for 40 minutes, from 19:46 to 20:26. Figure 7 shows the cluster metrics during the outage and Table 29 describes how each component behaved.
+
+![](figures/shot-grafana-node2.png)
+
+**Figure 7.** Cluster metrics during the node 2 outage, 18:45–21:30 on 18 December 2026
+
+*Broker and ready-node counts drop and recover; Kafka keeps accepting records throughout. The slowest micro-batch took about 8 minutes, around 20:00. Six of the ten panels are shown, rearranged for legibility. Labels were translated from Vietnamese for this report; the data is unchanged.*
+
+**Table 29.** Component behaviour while node 2 was offline
 
 | Component | What happened |
 | --- | --- |
-| Kafka | 2 of 3 brokers left. 21 partitions were under-replicated but kept accepting writes thanks to the 2-in-sync-replica rule |
+| Kafka | 2 of 3 brokers kept running. 21 partitions were under-replicated but kept accepting writes thanks to the 2-in-sync-replica rule |
 | Streaming | No restart. Checkpoint writes slowed down for the first 13 minutes or so, until HDFS declared the missing DataNode dead |
 | Crawler | One round failed because Kafka did not acknowledge; the next round resent it with no record lost |
 | HDFS | 3 old checkpoint blocks were temporarily unreadable, because their remaining replica had been corrupted by an earlier power cut |
@@ -549,14 +674,18 @@ Kafka handled this failure as designed. HDFS did not fully, because it has only 
 
 ## 5.3 Analytical Results
 
-**Sentiment distribution**
+**Sentiment distribution.** Comments contain about five times as large a share of negative texts as articles (Table 30).
+
+**Table 30.** Sentiment distribution of articles and comments
 
 | | Positive | Neutral | Negative |
 | --- | ---: | ---: | ---: |
 | Articles (47,673) | 40.8% | 54.0% | 5.2% |
 | Comments (202,857) | 34.2% | 38.4% | 27.4% |
 
-**Gap between press and readers.** The five topics with the largest gap over the 30 days up to 18 December (gap = comment score − article score):
+**Gap between press and readers.** Table 31 lists the five topics with the largest gap over the 30 days up to 18 December, where gap = comment score − article score. Figure 8 shows the last seven days.
+
+**Table 31.** Five topics with the largest press–reader gap, 30 days up to 18 December 2026
 
 | Topic | Articles | Comments | Gap | No. of articles | No. of comments |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -566,15 +695,23 @@ Kafka handled this failure as designed. HDFS did not fully, because it has only 
 | Banking, exchange and interest rates | +0.42 | +0.02 | −0.40 | 410 | 1,941 |
 | Fuel and electricity | +0.47 | +0.12 | −0.35 | 156 | 1,058 |
 
-![The seven days from 12 to 18 December: the comment score (orange) is below the article score (blue) for every topic shown. The dashboard interface is in Vietnamese.](evidence/dashboard-k3s-gap.png)
-
 Among the 10 most-mentioned topics over the last 30 days, public order and security is the only one with a negative average score (−0.22).
 
-**This gap must be read with care.** Part of it may come from the measurement itself: articles are scored in several chunks and averaged, while comments are scored once; journalistic style also differs from spoken language. Comparisons **between topics** are therefore more reliable than the absolute value for any one topic. The team has also not yet measured the model's accuracy on this project's data (Section 6.3).
+**This gap must be read with care.** Part of it may come from the measurement itself: articles are scored in several chunks and averaged, while comments are scored once; journalistic style also differs from spoken language. Comparisons **between topics** are therefore more reliable than the absolute value for any one topic. Measuring the accuracy of the model itself is outside the scope of the project (Section 1.4).
 
-**Topics, LDA and the entity graph**
+![](figures/shot-gap.png)
 
-![Trending topics on 18 December: education (324 documents) and traffic (304) were mentioned most.](evidence/dashboard-k3s-topics.png)
+**Figure 8.** Press and reader sentiment per topic, 12–18 December 2026
+
+*The reader score (orange) is below the press score (blue) for all 20 topics shown. Labels were translated from Vietnamese for this report; the data is unchanged.*
+
+**Topics, LDA and the entity graph.** Figure 9 shows the topics mentioned most on 18 December.
+
+![](figures/shot-topics.png)
+
+**Figure 9.** Most-mentioned topics on 18 December 2026
+
+*Batch numbers; one document can belong to several topics. Labels were translated from Vietnamese for this report; the data is unchanged.*
 
 - **LDA** finds recognizable word groups without labels, for example "bệnh viện, bác sĩ, y tế" (hospital, doctor, health), "trump, tổng thống, đảng, bầu" (Trump, president, party, election) and "giá, bán, hàng, mua" (price, sell, goods, buy). Some groups are still mixed because text is split into syllables rather than Vietnamese words.
 - **PageRank** on the 7-day co-occurrence graph ranks the United States, Ho Chi Minh City, Donald Trump, Hanoi and China highest. The pair United States–Donald Trump co-occurs most often (90 documents in 7 days).
@@ -584,7 +721,9 @@ Among the 10 most-mentioned topics over the last 30 days, public order and secur
 
 ## 6.1 Operational Lessons
 
-Each lesson follows the course template and belongs to one of the 11 categories. The content is based on what actually happened or was measured in the project. Approaches that were only considered and never tried are marked *(considered)*.
+Each lesson follows the course template [1] and belongs to one of the 11 categories (Table 32). The approaches tried in each lesson are listed in Tables 33–43. The content is based on what actually happened or was measured in the project. Approaches that were only considered and never tried are marked *(considered)*.
+
+**Table 32.** Overview of the 11 lessons
 
 | Lesson | Category | Main point |
 | --- | --- | --- |
@@ -605,10 +744,12 @@ Each lesson follows the course template and belongs to one of the 11 categories.
 #### Problem Description
 
 - **Context:** in each round the crawler re-scans the comments of articles published in the last 72 hours.
-- **Challenge:** the number of VnExpress comments by publication date fell to 1,027, then 443, then 20 over three consecutive days. The crawler reported no error.
+- **Challenge:** the number of VnExpress comments by publication date fell from 1,027 to 443 to 20 over three consecutive days (15–17 December). The crawler reported no error.
 - **Impact:** most comments arrived more than 6 hours late, so the real-time chart was nearly empty even though the total number of records collected kept growing.
 
 #### Approaches Tried
+
+**Table 33.** Lesson 1: approaches tried
 
 | Approach | Gain | Cost |
 | --- | --- | --- |
@@ -634,6 +775,8 @@ The crawler sorts newest articles first and scans at most 80 articles per site, 
 - **Impact:** re-scoring on every run would add almost two hours to each nightly batch, and every failure would waste that much compute.
 
 #### Approaches Tried
+
+**Table 34.** Lesson 2: approaches tried
 
 | Approach | Gain | Cost |
 | --- | --- | --- |
@@ -664,6 +807,8 @@ Result: the cleaning step over all data now takes 548 seconds. After several pow
 
 #### Approaches Tried
 
+**Table 35.** Lesson 3: approaches tried
+
 | Approach | Gain | Cost |
 | --- | --- | --- |
 | 2-hour watermark *(computed from measurements)* | Little state | Drops 16.7% of Tuoi Tre comments (measured on 490 comments) |
@@ -691,6 +836,8 @@ In production on 18 December, 6 of 368 Tuoi Tre comments arrived too late, i.e. 
 
 #### Approaches Tried
 
+**Table 36.** Lesson 4: approaches tried
+
 | Approach | Gain | Cost |
 | --- | --- | --- |
 | 2 replicas for all data | Uniform safety | Every small file is written over the Internet; analytics took 2,395 s |
@@ -703,7 +850,7 @@ In production on 18 December, 6 of 368 Tuoi Tre comments arrived too late, i.e. 
 - **Recomputable** data (clean data, analytical results) keeps 1 replica, written on the compute node itself.
 - Data is grouped by bucket before writing, so each task does not open a file in every bucket.
 
-The analytics step dropped to 506 seconds. All data uses Snappy-compressed Parquet; raw data takes only 216 MB.
+With 1 replica written on node 4, the analytics step takes 506 seconds; with 2 replicas written over the network it took 2,395 seconds. All data uses Snappy-compressed Parquet; raw data takes only 216 MB.
 
 #### Key Takeaways
 
@@ -720,6 +867,8 @@ The analytics step dropped to 506 seconds. All data uses Snappy-compressed Parqu
 
 #### Approaches Tried
 
+**Table 37.** Lesson 5: approaches tried
+
 | Approach | Gain | Cost |
 | --- | --- | --- |
 | Let the operator restart the driver | No manual work | The error repeats, because the cause is the machine, not the pod |
@@ -730,7 +879,7 @@ The analytics step dropped to 506 seconds. All data uses Snappy-compressed Parqu
 
 The network where node 3 sits added an extra search domain ending in ".host". Because this is a public top-level domain, internal service names were extended with it and resolved to an address on the Internet. Removing that search domain made both jobs run again immediately.
 
-The first fix only lasted until the next reboot. On the night of 18 December node 3 rebooted and the error came back exactly as before.
+The first fix only lasted until the next reboot. In the early hours of 18 December node 3 rebooted and the error came back exactly as before.
 
 #### Key Takeaways
 
@@ -746,6 +895,8 @@ The first fix only lasted until the next reboot. On the night of 18 December nod
 - **Impact:** without measurement, the report could easily claim an improvement that does not exist.
 
 #### Approaches Tried
+
+**Table 38.** Lesson 6: configurations measured
 
 | Approach | Analytics step, data up to 18 Dec | Execution plan |
 | --- | ---: | --- |
@@ -769,11 +920,13 @@ The most plausible explanation: with 250 thousand documents and all executors on
 
 #### Problem Description
 
-- **Context:** on the night of 18 December the system started its continuous run, checked by a script every 2 minutes.
+- **Context:** in the early hours of 18 December the system started its continuous run, checked by a script every 2 minutes.
 - **Challenge:** the sentiment job hung for 37 minutes, then restarted on its own, and hung again that morning. While it hung, the pod stayed in the Running state and the log showed no error.
 - **Impact:** real-time numbers were up to 37 minutes behind and monitoring did not point to the cause.
 
 #### Approaches Tried
+
+**Table 39.** Lesson 7: approaches tried
 
 | Approach | Result |
 | --- | --- |
@@ -806,6 +959,8 @@ The team still does not know why ZeroTier drops packets of exactly this size.
 
 #### Approaches Tried
 
+**Table 40.** Lesson 8: approaches tried
+
 | Approach | Gain | Cost |
 | --- | --- | --- |
 | Scale out: HDFS and compute on 2 machines | More capacity, a second replica | Every read and write pays 150 ms; one machine dropping out fails the job |
@@ -832,6 +987,8 @@ The team still does not know why ZeroTier drops packets of exactly this size.
 - **Impact:** 813 Tuoi Tre articles and many comments were missing from the results; the LDA topics were unreadable.
 
 #### Approaches Tried
+
+**Table 41.** Lesson 9: approaches tried
 
 | Approach | Result |
 | --- | --- |
@@ -862,6 +1019,8 @@ The team still does not know why ZeroTier drops packets of exactly this size.
 
 #### Approaches Tried
 
+**Table 42.** Lesson 10: issues, choices and trade-offs
+
 | Issue | Choice | Trade-off |
 | --- | --- | --- |
 | Passwords | Kubernetes Secrets; machine-specific configuration files kept out of Git | Secrets must be created by hand when building the cluster |
@@ -890,6 +1049,8 @@ The team still does not know why ZeroTier drops packets of exactly this size.
 
 #### Approaches Tried
 
+**Table 43.** Lesson 11: approaches tried
+
 | Approach | Gain | Cost |
 | --- | --- | --- |
 | Delete the reported missing blocks to make HDFS healthy again *(considered)* | Fast | May delete data that is actually fine |
@@ -898,7 +1059,7 @@ The team still does not know why ZeroTier drops packets of exactly this size.
 
 #### Final Solution
 
-During that power cut one DataNode had not re-registered with the NameNode. Restarting its pod brought every block back, with nothing lost.
+During that power cut one DataNode had not re-registered with the NameNode. Restarting its pod brought every block back, with nothing lost. The first power cut of that day had done real damage: 127 files of a clean table that was being written at that moment were corrupted. That table was deleted and rebuilt; the raw data was intact.
 
 Final configuration: Kafka keeps 3 replicas with at least 2 in sync, Spark recovers from checkpoints, and the batch is split into steps whose outputs are stored. As a result, when node 2 was offline for 40 minutes, data kept flowing and the API kept answering (Section 5.2).
 
@@ -912,7 +1073,9 @@ That incident also exposed a gap: 3 checkpoint blocks that were thought to have 
 
 ## 6.2 Conclusion
 
-VietPulse runs a complete Lambda pipeline, from ingestion to dashboards, on a 4-machine Kubernetes cluster connected over the Internet. The system meets the technology requirements of the course and covers all 6 groups of Spark techniques (Appendix A). The table below compares the results with the metrics set in Section 1.3:
+VietPulse runs a complete Lambda pipeline, from ingestion to dashboards, on a 4-machine Kubernetes cluster connected over the Internet. The system meets the technology requirements of the course and covers all 6 groups of Spark techniques (Appendix A). Table 44 compares the results with the metrics set in Section 1.3.
+
+**Table 44.** Results against the requirements of Section 1.3
 
 | ID | Requirement | Target | Result | Assessment |
 | --- | --- | --- | --- | --- |
@@ -927,7 +1090,7 @@ VietPulse runs a complete Lambda pipeline, from ingestion to dashboards, on a 4-
 
 R6 and R7 were missed for the same reason: the team chose polite crawling and did not bypass bot protection. At 5 seconds per request, one million comments need almost 4 days of non-stop crawling for one site.
 
-On the analytical side, the system shows that comments are consistently more negative than articles across all topics, most clearly for food safety, tax and banking. This should be read with care, because articles and comments are scored differently and the model's accuracy has not been checked on the project's data.
+On the analytical side, the system shows that comments are more negative than articles on every topic the dashboard displayed for the last 7 days, and that over 30 days the gap is largest for food safety, culture and entertainment, and tax. This should be read with care, because articles and comments are scored differently.
 
 The team's biggest lesson came from running a distributed system over a high-latency network on unreliable machines: many textbook choices (scaling out, multiple replicas for all data, bucketing) only pay off when the network allows it, and only real measurements tell you whether it does.
 
@@ -935,28 +1098,30 @@ The team's biggest lesson came from running a distributed system over a high-lat
 
 - **Operations:** put the batch chain on an automatic schedule; persist the MSS rule so it survives reboots; enable Alertmanager and Loki.
 - **Availability:** add replicas for the NameNode, MongoDB and Elasticsearch; allow the streaming drivers to move to other nodes.
-- **Analytical quality:** hand-label a sample of articles and comments to measure the sentiment model's F1; segment Vietnamese words before LDA; disambiguate entities with the same name.
+- **Analytical quality:** segment Vietnamese words before LDA; disambiguate entities with the same name.
 - **Data:** spread the crawl quota evenly across categories; add sources with official APIs; switch to monthly partitions to reduce small files.
 
 # References
 
-1. Trần Việt Trung. IT4043E Big Data Storage and Processing, Guidelines for Milestone Project. https://datalab.vn/teaching/it4043e-big-data-storage-and-processing
+1. Trần Việt Trung. IT4043E Big Data Storage and Processing, Guidelines for Milestone Project. https://datalab.vn/teaching/it4043e-big-data-storage-and-processing (accessed 20 December 2026)
 2. N. Marz, J. Warren. Big Data: Principles and Best Practices of Scalable Realtime Data Systems. Manning, 2015.
-3. J. Kreps. Questioning the Lambda Architecture. O'Reilly Radar, 2014.
-4. Apache Spark. Structured Streaming Programming Guide. https://spark.apache.org/docs/latest/streaming/
-5. Apache Kafka. Documentation. https://kafka.apache.org/documentation/
-6. Apache Hadoop. HDFS Architecture Guide. https://hadoop.apache.org/docs/stable/hadoop-project-dist/hadoop-hdfs/HdfsDesign.html
+3. J. Kreps. Questioning the Lambda Architecture. O'Reilly Radar, 2014. https://www.oreilly.com/radar/questioning-the-lambda-architecture/
+4. Apache Spark. Structured Streaming Programming Guide. https://spark.apache.org/docs/latest/streaming/ (accessed 20 December 2026)
+5. Apache Kafka. Documentation. https://kafka.apache.org/documentation/ (accessed 20 December 2026)
+6. Apache Hadoop. HDFS Architecture Guide. https://hadoop.apache.org/docs/stable/hadoop-project-dist/hadoop-hdfs/HdfsDesign.html (accessed 20 December 2026)
 7. D. Q. Nguyen, A. T. Nguyen. PhoBERT: Pre-trained language models for Vietnamese. Findings of EMNLP 2020.
-8. wonrax/phobert-base-vietnamese-sentiment model. https://huggingface.co/wonrax/phobert-base-vietnamese-sentiment
+8. wonrax/phobert-base-vietnamese-sentiment model. https://huggingface.co/wonrax/phobert-base-vietnamese-sentiment (accessed 20 December 2026)
 9. D. M. Blei, A. Y. Ng, M. I. Jordan. Latent Dirichlet Allocation. Journal of Machine Learning Research, 3, 2003.
 10. L. Page, S. Brin, R. Motwani, T. Winograd. The PageRank Citation Ranking: Bringing Order to the Web. Stanford InfoLab, 1999.
-11. MongoDB. Transactions. https://www.mongodb.com/docs/manual/core/transactions/
-12. Strimzi. Kafka on Kubernetes. https://strimzi.io/documentation/
-13. K3s. Lightweight Kubernetes. https://docs.k3s.io/
+11. MongoDB. Transactions. https://www.mongodb.com/docs/manual/core/transactions/ (accessed 20 December 2026)
+12. Strimzi. Kafka on Kubernetes. https://strimzi.io/documentation/ (accessed 20 December 2026)
+13. K3s. Lightweight Kubernetes. https://docs.k3s.io/ (accessed 20 December 2026)
 
 # Appendix A · Spark Requirements Mapping
 
-The table maps the 6 groups of Spark techniques in the course guideline to their implementation. The "Location" column gives files and functions; the "Evidence" column gives tests or measurements.
+Table 45 maps the 6 groups of Spark techniques in the course guideline to their implementation. The "Location" column gives files and functions; the "Evidence" column gives tests or measurements.
+
+**Table 45.** Spark techniques and their implementation
 
 | Group | Technique | Implementation | Location | Evidence |
 | --- | --- | --- | --- | --- |
@@ -1046,7 +1211,9 @@ docker compose exec spark spark-submit docker/spark-dev/smoke_test.py
 python -m crawlers.sample --out data/samples --interval 3   # test crawl
 ```
 
-**Building the k3s cluster**, following the runbooks in order:
+**Building the k3s cluster**, following the runbooks in Table 46 in order:
+
+**Table 46.** Runbooks for building the k3s cluster
 
 | Step | Document |
 | --- | --- |
@@ -1058,7 +1225,9 @@ python -m crawlers.sample --out data/samples --interval 3   # test crawl
 
 Kubernetes manifests are in `k8s/` (shared configuration in `k8s/base`, overlay in `k8s/overlays/multi-node`). All component versions are in `infra/versions.yaml`. Each layer has a check script `infra/scripts/verify-*.sh`.
 
-**Raw evidence used in this report** (directory `docs/evidence/`):
+**Raw evidence used in this report** is in the directory `docs/evidence/` (Table 47).
+
+**Table 47.** Evidence files
 
 | Content | File |
 | --- | --- |
@@ -1068,14 +1237,15 @@ Kubernetes manifests are in `k8s/` (shared configuration in `k8s/base`, overlay 
 | Batch duration before and after optimization | `batch-perf.jsonl` |
 | Real-time versus batch reconciliation, 18 Dec | `reconcile-2026-12-18.json`, `rt-2026-12-18.json` |
 | 24-hour continuous run | `soak-24h.txt`, Grafana screenshots in `node2-mat-ket-noi/`, `24h-*` |
+| Original screenshots with Vietnamese labels | `dashboard-k3s-*.png`, `grafana-k3s.png`, `node2-mat-ket-noi/grafana-k3s.png` |
 | Operational incident log (Vietnamese) | `su-co-van-hanh.md` |
 | Source survey and comment latency (Vietnamese) | `docs/m1.5-nguon-du-lieu.md` |
 
 # Appendix C · Data Contracts and Code Names
 
-The body of the report uses descriptive names. The tables below map them to the names used in the source code. The full data contracts are in `contracts/batch-serving.md` and `contracts/envelope.schema.json`.
+The body of the report uses descriptive names. Tables 48–52 map them to the names used in the source code. The full data contracts are in `contracts/batch-serving.md` and `contracts/envelope.schema.json`.
 
-**Repository structure**
+**Table 48.** Repository structure
 
 | Directory | Content |
 | --- | --- |
@@ -1088,7 +1258,7 @@ The body of the report uses descriptive names. The tables below map them to the 
 | `k8s/`, `infra/` | Manifests, cluster setup and check scripts, runbooks |
 | `tests/` | pytest test suite |
 
-**Envelope**
+**Table 49.** Envelope fields in the code
 
 | Name in the report | Field | Example |
 | --- | --- | --- |
@@ -1123,7 +1293,7 @@ Raw form of Sample 2 (Section 2.1):
 }
 ```
 
-**Jobs and Kafka topics**
+**Table 50.** Jobs and Kafka topics in the code
 
 | Name in the report | Name in the code |
 | --- | --- |
@@ -1134,7 +1304,9 @@ Raw form of Sample 2 (Section 2.1):
 | Historical-data topic | `raw.backfill` |
 | Dead-letter queue | `dlq.raw` (Kafka), `vp-dlq` (Elasticsearch) |
 
-**Storage zones on HDFS** (root `hdfs://…/vietpulse`, parameter `VP_DATA_ROOT`)
+The storage zones in Table 51 are relative to the root `hdfs://…/vietpulse`, set by the parameter `VP_DATA_ROOT`.
+
+**Table 51.** Storage zones on HDFS
 
 | Name in the report | Path, tables | Replicas |
 | --- | --- | --- |
@@ -1143,7 +1315,7 @@ Raw form of Sample 2 (Section 2.1):
 | Clean data | `/clean/documents`; Hive tables `clean_articles`, `clean_comments` (16 buckets by `article_key`), `clean_forum_posts` | 1 |
 | Analytical results | `/curated`: `curated_doc_scores`, `curated_daily_source`, `curated_daily_topic`, `curated_daily_gap`, `curated_lda_topics`, `curated_entity_graph`, `curated_entity_rank` | 1 |
 
-**Serving layer**
+**Table 52.** Serving-layer names in the code
 
 | Name in the report | Name in the code |
 | --- | --- |
